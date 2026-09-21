@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iced Tea House — Requirements Questionnaire</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#faf9f6;color:#333;line-height:1.7}
+    .top-bar{background:#5d4037;padding:8px 24px;text-align:right;font-size:12px;color:#d7ccc8}
+    .header{background:linear-gradient(135deg,#b8860b,#8b5a2b);color:#fff;padding:48px 24px;text-align:center}
+    .header h1{font-size:30px;letter-spacing:1.5px;margin-bottom:6px}
+    .header p{font-size:15px;opacity:.88}
+    .header .sub{margin-top:10px;font-size:12px;opacity:.7}
+    .container{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+    .intro{background:#fff;border-radius:10px;padding:28px;margin-bottom:28px;border:1px solid #e8d5b0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+    .intro h2{color:#b8860b;font-size:18px;margin-bottom:10px}
+    .intro p{font-size:14px;color:#666}
+    .section{background:#fff;border-radius:10px;padding:28px 28px 24px;margin-bottom:20px;border:1px solid #e8d5b0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+    .section-num{display:inline-block;background:#b8860b;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;margin-bottom:10px;letter-spacing:.5px}
+    .section h3{font-size:17px;color:#5d4037;margin-bottom:6px}
+    .section>p{font-size:13px;color:#888;margin-bottom:18px}
+    .q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid #f0ebe3}
+    .q:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    .q-label{font-size:14px;font-weight:600;color:#444;margin-bottom:8px}
+    .q-label .num{color:#b8860b}
+    .q-note{font-size:12px;color:#999;margin-bottom:8px;font-style:italic}
+    .opts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}
+    .opts label{display:flex;align-items:center;gap:6px;font-size:13px;color:#555;cursor:pointer;padding:4px 0}
+    .opts input[type="checkbox"],.opts input[type="radio"]{accent-color:#b8860b;width:15px;height:15px}
+    .text-input{width:100%;border:1px solid #ddd;border-radius:6px;padding:8px 12px;font-size:13px;margin-top:6px;transition:border .2s}
+    .text-input:focus{outline:none;border-color:#b8860b;box-shadow:0 0 0 2px rgba(184,134,11,.12)}
+    textarea.text-input{min-height:70px;resize:vertical;font-family:inherit}
+    .inline-field{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+    .inline-field label{font-size:13px;color:#666;white-space:nowrap}
+    .inline-field .text-input{width:260px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:640px){.two-col{grid-template-columns:1fr}.header h1{font-size:22px}}
+    .submit-area{background:#fff;border-radius:10px;padding:32px;text-align:center;border:2px solid #b8860b;margin-top:8px}
+    .submit-area p{font-size:14px;color:#666;margin-bottom:16px}
+    .btn-submit{background:linear-gradient(135deg,#b8860b,#8b5a2b);color:#fff;border:none;padding:14px 48px;font-size:16px;font-weight:600;border-radius:8px;cursor:pointer;letter-spacing:.5px;transition:all .2s}
+    .btn-submit:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(184,134,11,.35)}
+    .btn-submit:active{transform:translateY(0)}
+    .btn-submit:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .success-msg{display:none;background:#d4edda;border:1px solid #c3e6cb;border-radius:8px;padding:20px;color:#155724;font-size:15px}
+    .error-msg{display:none;background:#f8d7da;border:1px solid #f5c6cb;border-radius:8px;padding:16px;color:#721c24;font-size:14px}
+    .footer{text-align:center;padding:24px;font-size:12px;color:#bbb}
+    .divider{height:1px;background:#e8d5b0;margin:20px 0}
+    .required{color:#c0392b}
+    .chip{display:inline-block;background:#fdf6e3;color:#8b5a2b;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:4px}
+  </style>
+</head>
+<body>
+
+<div class="top-bar">Iced Tea House — Requirements Questionnaire</div>
+
+<div class="header">
+  <h1>ICED TEA HOUSE</h1>
+  <p>Business Management System — Requirements Questionnaire</p>
+  <div class="sub">Please fill out all sections. This helps us build exactly what you need.</div>
+</div>
+
+<div class="container">
+
+  <div class="intro">
+    <h2>Before We Begin</h2>
+    <p>Thanks for taking the time to fill this out. The more detail you give us here, the fewer surprises later. Don't worry about technical terms — just answer in your own words. If something doesn't apply, skip it. We'll follow up on anything unclear.</p>
+  </div>
+
+  <form id="questionnaire">
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <span class="section-num">SECTION 1</span>
+    <h3>Project Contacts</h3>
+    <p>Who are we working with on this?</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">1.</span> Who will be the main contact person during the project?</div>
+      <div class="two-col">
+        <div><label>Name</label><input type="text" class="text-input" name="q1_name" placeholder="Full name"></div>
+        <div><label>Role</label><input type="text" class="text-input" name="q1_role" placeholder="e.g. Owner, Manager"></div>
+      </div>
+      <div style="margin-top:8px"><label>Contact info <span class="q-note">(phone / email / WhatsApp)</span></label><input type="text" class="text-input" name="q1_contact" placeholder="How we reach you"></div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">2.</span> Who provides final approval on behalf of Iced Tea House?</div>
+      <div class="two-col">
+        <div><label>Name</label><input type="text" class="text-input" name="q2_name" placeholder="Full name"></div>
+        <div><label>Role</label><input type="text" class="text-input" name="q2_role" placeholder="e.g. Owner"></div>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">3.</span> Preferred communication method for project decisions?</div>
+      <div class="opts">
+        <label><input type="radio" name="q3" value="Email"> Email</label>
+        <label><input type="radio" name="q3" value="WhatsApp group"> WhatsApp group</label>
+        <label><input type="radio" name="q3" value="Video call"> Scheduled video call</label>
+        <label><input type="radio" name="q3" value="Other"> Other</label>
+      </div>
+      <input type="text" class="text-input" name="q3_other" placeholder="If other, please specify" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">4.</span> Which cities and countries will the system be accessed from?</div>
+      <textarea class="text-input" name="q4" placeholder="e.g. Karachi Pakistan, Dubai UAE, London UK"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <span class="section-num">SECTION 2</span>
+    <h3>First Version Scope</h3>
+    <p>We need to know what's essential right now vs. what can wait.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">5.</span> Which features must be included in the first version? <span class="chip">CHECK ALL THAT APPLY</span></div>
+      <div class="opts" style="flex-direction:column">
+        <label><input type="checkbox" name="q5[]" value="Menu and price management"> Menu and price management</label>
+        <label><input type="checkbox" name="q5[]" value="Exportable reports"> Exportable reports (PDF / Excel)</label>
+        <label><input type="checkbox" name="q5[]" value="Refund and cancellation management"> Refund and cancellation management</label>
+        <label><input type="checkbox" name="q5[]" value="Discount management"> Discount management</label>
+        <label><input type="checkbox" name="q5[]" value="Ingredient and recipe management"> Ingredient and recipe management</label>
+        <label><input type="checkbox" name="q5[]" value="Inventory management"> Inventory management</label>
+        <label><input type="checkbox" name="q5[]" value="Multiple branch management"> Multiple branch management</label>
+        <label><input type="checkbox" name="q5[]" value="Customer records and order history"> Customer records and order history</label>
+        <label><input type="checkbox" name="q5[]" value="Delivery order management"> Delivery order management</label>
+        <label><input type="checkbox" name="q5[]" value="Staff activity history"> Staff activity history</label>
+      </div>
+      <input type="text" class="text-input" name="q5_other" placeholder="Any other must-have features?" style="margin-top:8px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">6.</span> Which features should be treated as future additions, not first version?</div>
+      <textarea class="text-input" name="q6" placeholder="List features that can wait"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">7.</span> Is the first version for one branch only?</div>
+      <div class="opts">
+        <label><input type="radio" name="q7" value="Yes, one branch"> Yes, one branch only</label>
+        <label><input type="radio" name="q7" value="No, multiple"> No, multiple branches</label>
+      </div>
+      <div class="inline-field">
+        <label>If multiple, how many?</label>
+        <input type="text" class="text-input" name="q7_count" placeholder="Number of branches" style="width:140px">
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">8.</span> Should branches eventually have separate menus, prices, users, printers and reports?</div>
+      <div class="opts">
+        <label><input type="radio" name="q8" value="Yes"> Yes</label>
+        <label><input type="radio" name="q8" value="No"> No</label>
+        <label><input type="radio" name="q8" value="Future requirement"> Future requirement</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <span class="section-num">SECTION 3</span>
+    <h3>Current Operations & Order Workflow</h3>
+    <p>Help us understand how things work right now so we can build around your real process.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">9.</span> Describe your current process — from receiving an order to completion and daily sales record.</div>
+      <textarea class="text-input" name="q9" rows="4" placeholder="Walk us through the steps as they happen today"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">10.</span> Who normally takes the order?</div>
+      <div class="opts">
+        <label><input type="radio" name="q10" value="Cashier"> Cashier</label>
+        <label><input type="radio" name="q10" value="Waiter"> Waiter</label>
+        <label><input type="radio" name="q10" value="Manager"> Manager</label>
+        <label><input type="radio" name="q10" value="Multiple staff"> Multiple staff members</label>
+        <label><input type="radio" name="q10" value="Other"> Other</label>
+      </div>
+      <input type="text" class="text-input" name="q10_other" placeholder="If other, please specify" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">11.</span> Apart from customer name, what info is needed for each order type?</div>
+      <div class="two-col">
+        <div>
+          <label>Dine-in <span class="q-note">(e.g. table number?)</span></label>
+          <textarea class="text-input" name="q11_dinein" rows="2" placeholder="What info do you collect?"></textarea>
+        </div>
+        <div>
+          <label>Takeaway</label>
+          <textarea class="text-input" name="q11_takeaway" rows="2" placeholder="What info do you collect?"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <label>Delivery <span class="q-note">(e.g. address, phone?)</span></label>
+        <textarea class="text-input" name="q11_delivery" rows="2" placeholder="What info do you collect?"></textarea>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">12.</span> When is payment normally collected?</div>
+      <div class="opts">
+        <label><input type="radio" name="q12" value="Before order sent to kitchen"> Before the order is sent to the kitchen</label>
+        <label><input type="radio" name="q12" value="After order is prepared"> After the order is prepared</label>
+        <label><input type="radio" name="q12" value="At time of collection"> At the time of collection</label>
+        <label><input type="radio" name="q12" value="Different per type"> Different process depending on order type</label>
+      </div>
+      <textarea class="text-input" name="q12_detail" rows="2" placeholder="If it varies, please explain" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">13.</span> How should changes be handled after an order is already sent to the kitchen?</div>
+      <div class="opts">
+        <label><input type="radio" name="q13" value="Print updated slip"> Print a complete updated kitchen slip</label>
+        <label><input type="radio" name="q13" value="Print changed items only"> Print only the changed items</label>
+        <label><input type="radio" name="q13" value="Notify through system"> Notify the kitchen through the system</label>
+        <label><input type="radio" name="q13" value="Manager handles manually"> Manager handles the change manually</label>
+        <label><input type="radio" name="q13" value="Other"> Other</label>
+      </div>
+      <input type="text" class="text-input" name="q13_other" placeholder="If other, please specify" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">14.</span> Who may cancel an unpaid order?</div>
+      <div class="opts">
+        <label><input type="radio" name="q14" value="Cashier"> Cashier</label>
+        <label><input type="radio" name="q14" value="Manager"> Manager</label>
+        <label><input type="radio" name="q14" value="Owner"> Owner</label>
+        <label><input type="radio" name="q14" value="Other"> Other</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">15.</span> Who may cancel or refund a paid order?</div>
+      <div class="opts">
+        <label><input type="radio" name="q15" value="Cashier"> Cashier</label>
+        <label><input type="radio" name="q15" value="Manager"> Manager</label>
+        <label><input type="radio" name="q15" value="Owner"> Owner</label>
+        <label><input type="radio" name="q15" value="Other"> Other</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">16.</span> Should a reason be required when an order is cancelled or refunded?</div>
+      <div class="opts">
+        <label><input type="radio" name="q16" value="Yes"> Yes</label>
+        <label><input type="radio" name="q16" value="No"> No</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">17.</span> Are partial refunds required, or only complete order refunds?</div>
+      <div class="opts">
+        <label><input type="radio" name="q17" value="Complete refunds only"> Complete refunds only</label>
+        <label><input type="radio" name="q17" value="Partial and complete"> Partial and complete refunds</label>
+        <label><input type="radio" name="q17" value="Not required in v1"> Refunds are not required in the first version</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <span class="section-num">SECTION 4</span>
+    <h3>Menu, Products & Pricing</h3>
+    <p>The details that shape your digital menu.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">18.</span> Complete list of drink customization options.</div>
+      <div class="q-note">You mentioned extra ice, no ice, no boba, sugar levels. What else? List everything.</div>
+      <textarea class="text-input" name="q18" rows="3" placeholder="e.g. Extra ice, No ice, Less ice, No boba, Extra boba, Less sugar, No sugar, More sugar, Hot, Warm, Extra shot, Less milk..."></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">19.</span> Can any customization change the product price?</div>
+      <div class="opts">
+        <label><input type="radio" name="q19" value="No"> No, all customizations are free</label>
+        <label><input type="radio" name="q19" value="Yes"> Yes, some cost extra</label>
+      </div>
+      <textarea class="text-input" name="q19_detail" rows="2" placeholder="If yes, give examples: e.g. Extra boba +PKR 30, Extra shot +PKR 50" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">20.</span> Do products have different sizes or variants?</div>
+      <div class="opts">
+        <label><input type="radio" name="q20" value="No"> No, one size only</label>
+        <label><input type="radio" name="q20" value="Yes"> Yes</label>
+      </div>
+      <textarea class="text-input" name="q20_detail" rows="2" placeholder="If yes, describe sizes and pricing: e.g. Regular PKR 200, Large PKR 280" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">21.</span> Are product categories required?</div>
+      <div class="q-note">e.g. Milk Tea, Fruit Tea, Coffee, Snacks</div>
+      <div class="opts">
+        <label><input type="radio" name="q21" value="Yes"> Yes</label>
+        <label><input type="radio" name="q21" value="No"> No</label>
+      </div>
+      <textarea class="text-input" name="q21_list" rows="2" placeholder="If yes, list the categories" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">22.</span> Should staff be able to mark a product as temporarily unavailable?</div>
+      <div class="opts">
+        <label><input type="radio" name="q22" value="Yes"> Yes</label>
+        <label><input type="radio" name="q22" value="No"> No</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">23.</span> Are discounts required in the first version?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q23[]" value="No discounts"> No discounts needed</label>
+        <label><input type="checkbox" name="q23[]" value="Percentage discount"> Percentage discount</label>
+        <label><input type="checkbox" name="q23[]" value="Fixed amount discount"> Fixed amount discount</label>
+        <label><input type="checkbox" name="q23[]" value="Product level discount"> Product-level discount</label>
+        <label><input type="checkbox" name="q23[]" value="Order level discount"> Complete order discount</label>
+      </div>
+      <div class="inline-field">
+        <label>Who may approve discounts?</label>
+        <input type="text" class="text-input" name="q23_approver" placeholder="e.g. Manager and Owner only" style="width:300px">
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">24.</span> Are taxes included in the displayed menu price?</div>
+      <div class="opts">
+        <label><input type="radio" name="q24" value="Yes"> Yes, price is tax-inclusive</label>
+        <label><input type="radio" name="q24" value="No"> No, tax is added at checkout</label>
+        <label><input type="radio" name="q24" value="Not applicable"> Not applicable</label>
+        <label><input type="radio" name="q24" value="TBC"> To be confirmed</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">25.</span> Is a delivery fee required for delivery orders?</div>
+      <div class="opts">
+        <label><input type="radio" name="q25" value="No"> No delivery fee</label>
+        <label><input type="radio" name="q25" value="Fixed"> Fixed delivery fee</label>
+        <label><input type="radio" name="q25" value="Based on location"> Fee based on location</label>
+        <label><input type="radio" name="q25" value="Manual"> Entered manually by staff</label>
+      </div>
+      <div class="inline-field">
+        <label>If fixed, amount?</label>
+        <input type="text" class="text-input" name="q25_amount" placeholder="e.g. PKR 100" style="width:160px">
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <span class="section-num">SECTION 5</span>
+    <h3>Payments & Complimentary Orders</h3>
+    <p>How money moves through the business.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">26.</span> Additional payment methods needed at launch?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q26[]" value="Bank transfer"> Bank transfer</label>
+        <label><input type="checkbox" name="q26[]" value="Mobile wallet"> Mobile wallet (JazzCash, Easypaisa, etc.)</label>
+        <label><input type="checkbox" name="q26[]" value="Online payment"> Online payment gateway</label>
+        <label><input type="checkbox" name="q26[]" value="Voucher"> Voucher / coupon</label>
+        <label><input type="checkbox" name="q26[]" value="No additional"> No additional methods needed</label>
+      </div>
+      <input type="text" class="text-input" name="q26_other" placeholder="If other, please specify" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">27.</span> Can one order be paid using more than one payment method?</div>
+      <div class="opts">
+        <label><input type="radio" name="q27" value="No"> No</label>
+        <label><input type="radio" name="q27" value="Yes"> Yes</label>
+        <label><input type="radio" name="q27" value="Future"> Future requirement</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">28.</span> Who may approve a PR or complimentary drink?</div>
+      <div class="opts">
+        <label><input type="radio" name="q28" value="Cashier"> Cashier</label>
+        <label><input type="radio" name="q28" value="Manager"> Manager</label>
+        <label><input type="radio" name="q28" value="Owner"> Owner</label>
+        <label><input type="radio" name="q28" value="Other"> Other</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">29.</span> What info should be recorded for a PR/complimentary drink?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q29[]" value="Reason"> Reason</label>
+        <label><input type="checkbox" name="q29[]" value="Recipient name"> Recipient name</label>
+        <label><input type="checkbox" name="q29[]" value="Campaign name"> Campaign name</label>
+        <label><input type="checkbox" name="q29[]" value="Approving person"> Approving person</label>
+        <label><input type="checkbox" name="q29[]" value="Regular selling value"> Regular selling value</label>
+      </div>
+      <input type="text" class="text-input" name="q29_other" placeholder="Anything else to record?" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">30.</span> Can one order contain both paid and complimentary items?</div>
+      <div class="opts">
+        <label><input type="radio" name="q30" value="Yes"> Yes</label>
+        <label><input type="radio" name="q30" value="No"> No, entire order is either paid or PR</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <span class="section-num">SECTION 6</span>
+    <h3>Customer & Kitchen Slips</h3>
+    <p>What goes on each printout.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">31.</span> What should appear on the customer slip?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q31[]" value="Order number"> Order number</label>
+        <label><input type="checkbox" name="q31[]" value="Date and time"> Date and time</label>
+        <label><input type="checkbox" name="q31[]" value="Order type"> Order type (dine-in / takeaway / delivery)</label>
+        <label><input type="checkbox" name="q31[]" value="Product prices"> Product prices</label>
+        <label><input type="checkbox" name="q31[]" value="Card charge"> Card charge</label>
+        <label><input type="checkbox" name="q31[]" value="Payment method"> Payment method</label>
+        <label><input type="checkbox" name="q31[]" value="Staff member"> Staff member name</label>
+        <label><input type="checkbox" name="q31[]" value="Business logo"> Business logo</label>
+        <label><input type="checkbox" name="q31[]" value="Address and contact"> Business address and contact</label>
+        <label><input type="checkbox" name="q31[]" value="Tax info"> Tax information</label>
+      </div>
+      <input type="text" class="text-input" name="q31_other" placeholder="Anything else on the customer slip?" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">32.</span> What should appear on the kitchen slip?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q32[]" value="Order number"> Order number</label>
+        <label><input type="checkbox" name="q32[]" value="Order type"> Order type</label>
+        <label><input type="checkbox" name="q32[]" value="Order time"> Order time</label>
+        <label><input type="checkbox" name="q32[]" value="Staff member"> Staff member name</label>
+        <label><input type="checkbox" name="q32[]" value="Priority"> Preparation priority</label>
+      </div>
+      <input type="text" class="text-input" name="q32_other" placeholder="Anything else on the kitchen slip?" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">33.</span> Should a reprinted slip be clearly labelled as a reprint?</div>
+      <div class="opts">
+        <label><input type="radio" name="q33" value="Yes"> Yes</label>
+        <label><input type="radio" name="q33" value="No"> No</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">34.</span> Printer details</div>
+      <div class="two-col">
+        <div><label>Customer slip printer <span class="q-note">(brand & model)</span></label><input type="text" class="text-input" name="q34_customer_printer" placeholder="e.g. Epson TM-T82"></div>
+        <div><label>Kitchen slip printer <span class="q-note">(brand & model)</span></label><input type="text" class="text-input" name="q34_kitchen_printer" placeholder="e.g. Epson TM-T82"></div>
+      </div>
+      <div class="two-col" style="margin-top:8px">
+        <div><label>Paper size</label><input type="text" class="text-input" name="q34_paper" placeholder="e.g. 80mm thermal"></div>
+        <div>
+          <label>Connection type</label>
+          <div class="opts">
+            <label><input type="radio" name="q34_connection" value="USB"> USB</label>
+            <label><input type="radio" name="q34_connection" value="Network"> Network</label>
+            <label><input type="radio" name="q34_connection" value="WiFi"> WiFi</label>
+            <label><input type="radio" name="q34_connection" value="Bluetooth"> Bluetooth</label>
+          </div>
+        </div>
+      </div>
+      <div class="q" style="margin-top:10px;padding:0;border:none">
+        <div class="q-label">Will customer and kitchen use separate printers?</div>
+        <div class="opts">
+          <label><input type="radio" name="q34_separate" value="Yes"> Yes</label>
+          <label><input type="radio" name="q34_separate" value="No"> No, same printer</label>
+          <label><input type="radio" name="q34_separate" value="TBC"> To be confirmed</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <span class="section-num">SECTION 7</span>
+    <h3>User Access & Security</h3>
+    <p>Who can do what in the system.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">35.</span> Which user roles are needed at launch?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q35[]" value="Cashier"> Cashier</label>
+        <label><input type="checkbox" name="q35[]" value="Kitchen staff"> Kitchen staff</label>
+        <label><input type="checkbox" name="q35[]" value="Manager"> Manager</label>
+        <label><input type="checkbox" name="q35[]" value="Owner"> Owner</label>
+        <label><input type="checkbox" name="q35[]" value="Remote partner"> Remote partner</label>
+        <label><input type="checkbox" name="q35[]" value="System admin"> System administrator</label>
+      </div>
+      <input type="text" class="text-input" name="q35_other" placeholder="Any other roles?" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">36.</span> What should each role be allowed to do?</div>
+      <textarea class="text-input" name="q36_cashier" rows="2" placeholder="Cashier — what can they access?"></textarea>
+      <textarea class="text-input" name="q36_kitchen" rows="2" placeholder="Kitchen staff — what can they access?" style="margin-top:6px"></textarea>
+      <textarea class="text-input" name="q36_manager" rows="2" placeholder="Manager — what can they access?" style="margin-top:6px"></textarea>
+      <textarea class="text-input" name="q36_owner" rows="2" placeholder="Owner — what can they access?" style="margin-top:6px"></textarea>
+      <textarea class="text-input" name="q36_partner" rows="2" placeholder="Remote partner — what can they access?" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">37.</span> What access should the overseas partner receive?</div>
+      <div class="opts">
+        <label><input type="radio" name="q37" value="View reports only"> View reports only</label>
+        <label><input type="radio" name="q37" value="View orders and reports"> View orders and reports</label>
+        <label><input type="radio" name="q37" value="Export reports"> Export reports</label>
+        <label><input type="radio" name="q37" value="Manage menu"> Manage the menu and prices</label>
+        <label><input type="radio" name="q37" value="Manage users"> Manage users</label>
+        <label><input type="radio" name="q37" value="Full access"> Full administrative access</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">38.</span> Should every staff member have an individual account?</div>
+      <div class="opts">
+        <label><input type="radio" name="q38" value="Yes"> Yes, individual accounts</label>
+        <label><input type="radio" name="q38" value="No"> No, shared accounts are acceptable</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">39.</span> Additional login security for owners/admins?</div>
+      <div class="opts">
+        <label><input type="radio" name="q39" value="Standard password"> Standard password login</label>
+        <label><input type="radio" name="q39" value="Password + code"> Password and verification code</label>
+        <label><input type="radio" name="q39" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">40.</span> Should the system record who performed sensitive actions?</div>
+      <div class="q-note">Sensitive actions: discounts, complimentary items, cancellations, refunds, price changes, user changes.</div>
+      <div class="opts">
+        <label><input type="radio" name="q40" value="Yes"> Yes, log everything</label>
+        <label><input type="radio" name="q40" value="No"> No</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <span class="section-num">SECTION 8</span>
+    <h3>Reports & Records</h3>
+    <p>What you need to see and when.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">41.</span> What should appear in the daily report?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q41[]" value="Number of orders"> Number of orders</label>
+        <label><input type="checkbox" name="q41[]" value="Sales by product"> Sales by product</label>
+        <label><input type="checkbox" name="q41[]" value="Sales by category"> Sales by product category</label>
+        <label><input type="checkbox" name="q41[]" value="Sales by order type"> Sales by order type</label>
+        <label><input type="checkbox" name="q41[]" value="Sales by staff"> Sales by staff member</label>
+        <label><input type="checkbox" name="q41[]" value="Discounts"> Discounts</label>
+        <label><input type="checkbox" name="q41[]" value="Complimentary value"> Complimentary value</label>
+        <label><input type="checkbox" name="q41[]" value="Refunds"> Refunds</label>
+        <label><input type="checkbox" name="q41[]" value="Delivery fees"> Delivery fees</label>
+        <label><input type="checkbox" name="q41[]" value="Taxes"> Taxes</label>
+      </div>
+      <input type="text" class="text-input" name="q41_other" placeholder="Anything else you need in daily reports?" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">42.</span> At what time does the business day close for reporting?</div>
+      <input type="text" class="text-input" name="q42" placeholder="e.g. Midnight, 11 PM, after last order" style="width:300px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">43.</span> Which report periods are required?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q43[]" value="Daily"> Daily</label>
+        <label><input type="checkbox" name="q43[]" value="Weekly"> Weekly</label>
+        <label><input type="checkbox" name="q43[]" value="Monthly"> Monthly</label>
+        <label><input type="checkbox" name="q43[]" value="Yearly"> Yearly</label>
+        <label><input type="checkbox" name="q43[]" value="Custom"> Custom date range</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">44.</span> Which export formats are required?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q44[]" value="PDF"> PDF</label>
+        <label><input type="checkbox" name="q44[]" value="Excel"> Excel</label>
+        <label><input type="checkbox" name="q44[]" value="CSV"> CSV</label>
+        <label><input type="checkbox" name="q44[]" value="Print only"> Printing only</label>
+        <label><input type="checkbox" name="q44[]" value="No export"> No export required</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">45.</span> Should previous completed orders be editable?</div>
+      <div class="opts">
+        <label><input type="radio" name="q45" value="No"> No, never</label>
+        <label><input type="radio" name="q45" value="Managers only"> Managers only</label>
+        <label><input type="radio" name="q45" value="Owners only"> Owners only</label>
+      </div>
+      <textarea class="text-input" name="q45_detail" rows="2" placeholder="Any conditions or exceptions?" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">46.</span> Is any existing data that needs to be imported into the new system?</div>
+      <div class="opts">
+        <label><input type="radio" name="q46" value="No"> No, start fresh</label>
+        <label><input type="radio" name="q46" value="Yes"> Yes</label>
+      </div>
+      <textarea class="text-input" name="q46_detail" rows="2" placeholder="If yes, describe the data and its current format (Excel, paper, another software)" style="margin-top:6px"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <span class="section-num">SECTION 9</span>
+    <h3>Inventory & Recipes</h3>
+    <p>Tracking what goes into each drink.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">47.</span> Is ingredient inventory required in the first version?</div>
+      <div class="opts">
+        <label><input type="radio" name="q47" value="Yes"> Yes</label>
+        <label><input type="radio" name="q47" value="No"> No</label>
+        <label><input type="radio" name="q47" value="Future phase"> Future phase</label>
+        <label><input type="radio" name="q47" value="Separate discussion"> Requires a separate discussion</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">48.</span> If inventory is included, which functions are needed?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q48[]" value="Recipes"> Recipes for each product</label>
+        <label><input type="checkbox" name="q48[]" value="Auto deduction"> Automatic ingredient deduction after a sale</label>
+        <label><input type="checkbox" name="q48[]" value="Purchase records"> Purchase records</label>
+        <label><input type="checkbox" name="q48[]" value="Supplier records"> Supplier records</label>
+        <label><input type="checkbox" name="q48[]" value="Wastage records"> Wastage records</label>
+        <label><input type="checkbox" name="q48[]" value="Manual adjustments"> Manual stock adjustments</label>
+        <label><input type="checkbox" name="q48[]" value="Low stock alerts"> Low stock alerts</label>
+        <label><input type="checkbox" name="q48[]" value="Physical counts"> Physical stock counts</label>
+        <label><input type="checkbox" name="q48[]" value="Stock transfers"> Stock transfers between branches</label>
+        <label><input type="checkbox" name="q48[]" value="Cost and profit"> Cost and profit calculations</label>
+      </div>
+      <input type="text" class="text-input" name="q48_other" placeholder="Any other inventory features?" style="margin-top:6px">
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <span class="section-num">SECTION 10</span>
+    <h3>Technical & Hosting</h3>
+    <p>The infrastructure behind the system.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">49.</span> Which devices must be supported at launch?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q49[]" value="Windows computer"> Windows computer</label>
+        <label><input type="checkbox" name="q49[]" value="Mac computer"> Mac computer</label>
+        <label><input type="checkbox" name="q49[]" value="Android tablet"> Android tablet</label>
+        <label><input type="checkbox" name="q49[]" value="iPad"> iPad</label>
+        <label><input type="checkbox" name="q49[]" value="Mobile phone"> Mobile phone</label>
+      </div>
+      <div class="inline-field">
+        <label>How many of each device?</label>
+        <input type="text" class="text-input" name="q49_count" placeholder="e.g. 2 Windows PCs, 3 Android tablets" style="width:350px">
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">50.</span> How many users and devices will use the system at the same time (peak)?</div>
+      <input type="text" class="text-input" name="q50" placeholder="e.g. 5 devices, 4 users at once" style="width:300px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">51.</span> Does the outlet need to take orders when internet is down?</div>
+      <div class="opts">
+        <label><input type="radio" name="q51" value="No backup internet"> No, a backup internet connection will be used</label>
+        <label><input type="radio" name="q51" value="Offline required"> Yes, offline ordering is required</label>
+        <label><input type="radio" name="q51" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">52.</span> Who should own the domain, hosting account and cloud database?</div>
+      <div class="opts">
+        <label><input type="radio" name="q52" value="Iced Tea House"> Iced Tea House</label>
+        <label><input type="radio" name="q52" value="Developer"> Development provider</label>
+        <label><input type="radio" name="q52" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">53.</span> Who will pay ongoing hosting and service charges?</div>
+      <div class="opts">
+        <label><input type="radio" name="q53" value="ITH pays directly"> Iced Tea House will pay providers directly</label>
+        <label><input type="radio" name="q53" value="Developer invoices"> Development provider will pay and invoice Iced Tea House</label>
+        <label><input type="radio" name="q53" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">54.</span> Backup frequency?</div>
+      <div class="opts">
+        <label><input type="radio" name="q54" value="Once per day"> Once per day</label>
+        <label><input type="radio" name="q54" value="More than once"> More than once per day</label>
+        <label><input type="radio" name="q54" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">55.</span> How long should backups be kept?</div>
+      <div class="opts">
+        <label><input type="radio" name="q55" value="7 days"> Seven days</label>
+        <label><input type="radio" name="q55" value="30 days"> Thirty days</label>
+        <label><input type="radio" name="q55" value="90 days"> Ninety days</label>
+        <label><input type="radio" name="q55" value="Unlimited"> Keep everything</label>
+        <label><input type="radio" name="q55" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">56.</span> Must business data be hosted in a specific country or region?</div>
+      <div class="opts">
+        <label><input type="radio" name="q56" value="No preference"> No preference</label>
+        <label><input type="radio" name="q56" value="Yes"> Yes</label>
+        <label><input type="radio" name="q56" value="Need recommendation"> Need a recommendation</label>
+      </div>
+      <input type="text" class="text-input" name="q56_where" placeholder="If yes, which country?" style="width:250px;margin-top:6px">
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <span class="section-num">SECTION 11</span>
+    <h3>Delivery Orders & Future Integrations</h3>
+    <p>Preparing for growth.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">57.</span> At launch, will delivery orders be entered manually by staff?</div>
+      <div class="opts">
+        <label><input type="radio" name="q57" value="Yes"> Yes, entered manually</label>
+        <label><input type="radio" name="q57" value="No"> No</label>
+        <label><input type="radio" name="q57" value="Not required"> Delivery orders not required at launch</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">58.</span> Are orders currently received through any website, social media, WhatsApp or delivery platform?</div>
+      <div class="opts">
+        <label><input type="radio" name="q58" value="No"> No</label>
+        <label><input type="radio" name="q58" value="Yes"> Yes</label>
+      </div>
+      <textarea class="text-input" name="q58_detail" rows="2" placeholder="If yes, list the sources" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">59.</span> Any external integration needed in the first version?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q59[]" value="No"> No integrations needed</label>
+        <label><input type="checkbox" name="q59[]" value="Accounting"> Accounting software</label>
+        <label><input type="checkbox" name="q59[]" value="Payment system"> Payment system</label>
+        <label><input type="checkbox" name="q59[]" value="Card machine"> Card machine</label>
+        <label><input type="checkbox" name="q59[]" value="Website"> Website</label>
+      </div>
+      <input type="text" class="text-input" name="q59_other" placeholder="If other, please specify" style="margin-top:6px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">60.</span> Which future expansions should the system be prepared for?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q60[]" value="Additional branches"> Additional branches</label>
+        <label><input type="checkbox" name="q60[]" value="Additional users"> Additional users</label>
+        <label><input type="checkbox" name="q60[]" value="Additional payment methods"> Additional payment methods</label>
+        <label><input type="checkbox" name="q60[]" value="Foodpanda"> Foodpanda</label>
+        <label><input type="checkbox" name="q60[]" value="Other delivery platforms"> Other delivery platforms</label>
+        <label><input type="checkbox" name="q60[]" value="Customer loyalty"> Customer loyalty program</label>
+        <label><input type="checkbox" name="q60[]" value="Online ordering"> Online ordering website</label>
+        <label><input type="checkbox" name="q60[]" value="Accounting integration"> Accounting integration</label>
+      </div>
+      <input type="text" class="text-input" name="q60_other" placeholder="Anything else you want the system ready for?" style="margin-top:6px">
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <span class="section-num">SECTION 12</span>
+    <h3>Timeline & Launch</h3>
+    <p>When do you need this?</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">61.</span> When do you want the system ready to use?</div>
+      <input type="text" class="text-input" name="q61" placeholder="e.g. October 15, 2026" style="width:250px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">62.</span> Is this a fixed deadline or a preferred target?</div>
+      <div class="opts">
+        <label><input type="radio" name="q62" value="Fixed deadline"> Fixed deadline</label>
+        <label><input type="radio" name="q62" value="Preferred target"> Preferred target</label>
+        <label><input type="radio" name="q62" value="Flexible"> Flexible</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">63.</span> Is the deadline connected to a store opening, campaign or event?</div>
+      <div class="opts">
+        <label><input type="radio" name="q63" value="No"> No</label>
+        <label><input type="radio" name="q63" value="Yes"> Yes</label>
+      </div>
+      <textarea class="text-input" name="q63_detail" rows="2" placeholder="If yes, what's the event?" style="margin-top:6px"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">64.</span> How urgent is the project?</div>
+      <div class="opts">
+        <label><input type="radio" name="q64" value="Standard"> Standard timeline</label>
+        <label><input type="radio" name="q64" value="Priority"> Priority development required</label>
+        <label><input type="radio" name="q64" value="Urgent"> Urgent launch required</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">65.</span> Would a faster timeline be considered if it affects cost?</div>
+      <div class="opts">
+        <label><input type="radio" name="q65" value="Yes"> Yes</label>
+        <label><input type="radio" name="q65" value="No"> No</label>
+        <label><input type="radio" name="q65" value="Depends"> Depends on the additional cost</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">66.</span> Is a phased launch acceptable?</div>
+      <div class="q-note">Launch essential functions first, then add remaining modules later.</div>
+      <div class="opts">
+        <label><input type="radio" name="q66" value="Yes"> Yes, phased is fine</label>
+        <label><input type="radio" name="q66" value="No"> No, everything must launch together</label>
+        <label><input type="radio" name="q66" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">67.</span> When can you provide the following?</div>
+      <textarea class="text-input" name="q67" rows="6" placeholder="Complete menu:          &#10;Product prices:          &#10;Product images:          &#10;Customization options:   &#10;Printer details:         &#10;Business info for receipts: &#10;User names and roles:    &#10;Existing data for import:"></textarea>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">68.</span> How quickly can you provide feedback during development?</div>
+      <div class="opts">
+        <label><input type="radio" name="q68" value="Within 1 day"> Within one working day</label>
+        <label><input type="radio" name="q68" value="Within 2-3 days"> Within two to three working days</label>
+        <label><input type="radio" name="q68" value="Within 1 week"> Within one week</label>
+        <label><input type="radio" name="q68" value="Other"> Other</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">69.</span> Who will do system testing and final approval?</div>
+      <div class="two-col">
+        <div><label>Name</label><input type="text" class="text-input" name="q69_name" placeholder="Full name"></div>
+        <div><label>Role</label><input type="text" class="text-input" name="q69_role" placeholder="e.g. Manager"></div>
+      </div>
+      <div style="margin-top:8px"><label>Availability</label><input type="text" class="text-input" name="q69_avail" placeholder="e.g. Weekdays 10am-5pm"></div>
+    </div>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <span class="section-num">SECTION 13</span>
+    <h3>Training & Support</h3>
+    <p>After the system goes live.</p>
+
+    <div class="q">
+      <div class="q-label"><span class="num">70.</span> How many staff members need system training?</div>
+      <input type="text" class="text-input" name="q70" placeholder="Number of people" style="width:160px">
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">71.</span> Should training be onsite or online?</div>
+      <div class="opts">
+        <label><input type="radio" name="q71" value="Onsite"> Onsite</label>
+        <label><input type="radio" name="q71" value="Online"> Online</label>
+        <label><input type="radio" name="q71" value="Both"> Both</label>
+        <label><input type="radio" name="q71" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">72.</span> What support hours are expected after launch?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q72[]" value="Business hours"> Business hours on working days</label>
+        <label><input type="checkbox" name="q72[]" value="Extended evening"> Extended evening hours</label>
+        <label><input type="checkbox" name="q72[]" value="Weekend coverage"> Weekend coverage</label>
+        <label><input type="checkbox" name="q72[]" value="Emergency outside hours"> Emergency contact outside normal hours</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">73.</span> Expected response time when an issue is reported?</div>
+      <div class="opts">
+        <label><input type="radio" name="q73" value="Within 1 hour"> Within one hour</label>
+        <label><input type="radio" name="q73" value="Within 4 hours"> Within four working hours</label>
+        <label><input type="radio" name="q73" value="Within 1 day"> Within one working day</label>
+        <label><input type="radio" name="q73" value="Depends on severity"> Depending on issue severity</label>
+        <label><input type="radio" name="q73" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">74.</span> Preferred support arrangement?</div>
+      <div class="opts">
+        <label><input type="radio" name="q74" value="Warranty then paid"> Limited defect warranty followed by paid support</label>
+        <label><input type="radio" name="q74" value="Monthly package"> Monthly support package</label>
+        <label><input type="radio" name="q74" value="Need recommendation"> Need a recommendation</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">75.</span> Should the support package include these?</div>
+      <div class="opts">
+        <label><input type="checkbox" name="q75[]" value="Technical fixes"> Technical issue resolution</label>
+        <label><input type="checkbox" name="q75[]" value="Hosting monitoring"> Hosting monitoring</label>
+        <label><input type="checkbox" name="q75[]" value="Backup monitoring"> Backup monitoring</label>
+        <label><input type="checkbox" name="q75[]" value="Software updates"> Software updates</label>
+        <label><input type="checkbox" name="q75[]" value="Printer assistance"> Printer assistance</label>
+        <label><input type="checkbox" name="q75[]" value="Staff assistance"> Staff assistance</label>
+        <label><input type="checkbox" name="q75[]" value="Config changes"> Minor configuration changes</label>
+      </div>
+      <input type="text" class="text-input" name="q75_other" placeholder="Anything else you expect in support?" style="margin-top:6px">
+    </div>
+  </div>
+
+  <!-- SECTION 14 -->
+  <div class="section">
+    <span class="section-num">SECTION 14</span>
+    <h3>Documents & Information We Need</h3>
+    <p>Please check what you can provide now and tell us when the rest will be ready.</p>
+
+    <div class="q">
+      <div class="q-label">Check what you can provide with this form:</div>
+      <div class="opts" style="flex-direction:column">
+        <label><input type="checkbox" name="q14_docs[]" value="Operational workflow"> Complete current operational workflow</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Approved scope"> Approved first version scope</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Full menu"> Complete menu with names, categories, sizes and prices</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Product images"> Product images</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Customization list"> Complete customization list</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Device details"> Current device details</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Printer info"> Printer brands and models</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Branch info"> Branch locations and business timings</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Roles and permissions"> User roles and permissions</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Receipt info"> Business information for receipts</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Existing data"> Existing data for import</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Launch date"> Preferred launch date</label>
+        <label><input type="checkbox" name="q14_docs[]" value="Approval rep"> Name of final approval representative</label>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="q-label"><span class="num">76.</span> Is there anything else you'd like us to know?</div>
+      <textarea class="text-input" name="q76" rows="3" placeholder="Anything we haven't asked about that's important for the project"></textarea>
+    </div>
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="submit-area">
+    <div id="success-msg" class="success-msg">
+      <strong>Thanks for filling this out!</strong><br>
+      We've received your responses and will review them shortly. We'll be in touch to discuss next steps.
+    </div>
+    <div id="error-msg" class="error-msg"></div>
+    <div id="submit-form">
+      <p>Once you submit, we'll review everything and come back with a detailed scope and quotation.</p>
+      <button type="submit" class="btn-submit" id="submit-btn">Submit Questionnaire</button>
+    </div>
+  </div>
+
+  </form>
+
+</div>
+
+<div class="footer">
+  Iced Tea House — Business Management System
+</div>
+
+<script>
+document.getElementById('questionnaire').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  const form = document.getElementById('submit-form');
+  const success = document.getElementById('success-msg');
+  const error = document.getElementById('error-msg');
+
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+  error.style.display = 'none';
+
+  const formData = new FormData(this);
+  const data = {};
+
+  for (const [key, val] of formData.entries()) {
+    if (key.endsWith('[]')) {
+      const k = key.slice(0, -2);
+      if (!data[k]) data[k] = [];
+      data[k].push(val);
+    } else {
+      data[key] = val;
+    }
+  }
+
+  data._submitted = new Date().toISOString();
+
+  try {
+    const res = await fetch('/api/questionnaire', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await res.json();
+    if (result.ok) {
+      form.style.display = 'none';
+      success.style.display = 'block';
+    } else {
+      throw new Error(result.error || 'Submission failed');
+    }
+  } catch (err) {
+    error.textContent = 'Something went wrong: ' + err.message + '. Please try again or contact us directly.';
+    error.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Submit Questionnaire';
+  }
+});
+</script>
+
+</body>
+</html>
