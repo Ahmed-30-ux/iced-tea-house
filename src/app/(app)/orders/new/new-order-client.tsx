@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Minus, Trash2, ShoppingCart, ArrowLeft, CheckCircle2, Save, MessageSquare, Utensils, Package, Truck, Gift } from "lucide-react";
+import { Plus, Minus, Trash2, ShoppingCart, ArrowLeft, CheckCircle2, Save, MessageSquare, Utensils, Package, Truck, Gift, UserPlus } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { createOrderAction } from "@/actions/orders";
+import { createCustomerAction } from "@/actions/customers";
 import { SearchInput } from "@/components/ui/shared";
 
 type Product = { id: string; name: string; sellingPrice: number; costPrice: number; currentStock: number; categoryId: string | null; imageUrl: string | null };
@@ -53,6 +54,11 @@ export function NewOrderClient({
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerId, setCustomerId] = useState<string | null>(null);
+  const [customerList, setCustomerList] = useState<Customer[]>(customers);
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", email: "" });
+  const [savingCustomer, setSavingCustomer] = useState(false);
+  const [customerError, setCustomerError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [discount, setDiscount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -142,7 +148,33 @@ export function NewOrderClient({
     }
   };
 
-  const customerOptions = customers.map((c) => ({ value: c.id, label: c.name }));
+  const customerOptions = customerList.map((c) => ({ value: c.id, label: c.name }));
+
+  const saveNewCustomer = async () => {
+    const name = newCustomer.name.trim();
+    if (!name) {
+      setCustomerError("Customer name is required");
+      return;
+    }
+    setSavingCustomer(true);
+    setCustomerError(null);
+    const form = new FormData();
+    form.append("name", name);
+    if (newCustomer.phone.trim()) form.append("phone", newCustomer.phone.trim());
+    if (newCustomer.email.trim()) form.append("email", newCustomer.email.trim());
+    const res = await createCustomerAction(null, form);
+    setSavingCustomer(false);
+    if (res.ok) {
+      const created = res.data as { id: string; name: string };
+      setCustomerList((prev) => [...prev, { id: created.id, name: created.name }]);
+      setCustomerId(created.id);
+      setNewCustomer({ name: "", phone: "", email: "" });
+      setShowNewCustomer(false);
+      toast.success(`${created.name} added as a customer`);
+    } else {
+      setCustomerError(res.error);
+    }
+  };
 
   return (
     <div className="flex min-h-[calc(100vh-7rem)] flex-col lg:flex-row lg:gap-6">
@@ -322,7 +354,21 @@ export function NewOrderClient({
             <>
               <div className="mt-4 space-y-3">
                 <div>
-                  <p className="mb-1 text-xs font-medium text-slate-600">Customer</p>
+                  <div className="mb-1 flex items-center justify-between">
+                    <p className="text-xs font-medium text-slate-600">Customer</p>
+                    {!showNewCustomer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNewCustomer(true);
+                          setCustomerError(null);
+                        }}
+                        className="flex items-center gap-0.5 text-xs font-medium text-amber-700 hover:text-amber-800"
+                      >
+                        <Plus className="h-3 w-3" /> New
+                      </button>
+                    )}
+                  </div>
                   <Combobox
                     options={customerOptions}
                     value={customerId}
@@ -330,6 +376,59 @@ export function NewOrderClient({
                     placeholder="Walk-in customer"
                     searchPlaceholder="Search customers..."
                   />
+                  {showNewCustomer && (
+                    <div className="mt-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newCustomer.name}
+                        onChange={(e) => setNewCustomer((c) => ({ ...c, name: e.target.value }))}
+                        placeholder="Customer name *"
+                        className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="tel"
+                          value={newCustomer.phone}
+                          onChange={(e) => setNewCustomer((c) => ({ ...c, phone: e.target.value }))}
+                          placeholder="Phone"
+                          className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                        <input
+                          type="email"
+                          value={newCustomer.email}
+                          onChange={(e) => setNewCustomer((c) => ({ ...c, email: e.target.value }))}
+                          placeholder="Email"
+                          className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </div>
+                      {customerError && <p className="text-[11px] text-rose-600">{customerError}</p>}
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setShowNewCustomer(false);
+                            setNewCustomer({ name: "", phone: "", email: "" });
+                            setCustomerError(null);
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={saveNewCustomer}
+                          disabled={savingCustomer}
+                          className="flex-1"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          {savingCustomer ? "Saving..." : "Save customer"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>

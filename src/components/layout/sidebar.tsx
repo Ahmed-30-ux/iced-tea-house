@@ -13,7 +13,6 @@ import {
   Wallet,
   BarChart3,
   Settings,
-  ClipboardList,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,7 +37,6 @@ const navGroups = [
       { label: "Finance", href: "/finance", icon: Wallet, roles: ["OWNER", "MANAGER"] },
       { label: "Reports", href: "/reports", icon: BarChart3, roles: ["OWNER", "MANAGER"] },
       { label: "Settings", href: "/settings", icon: Settings, roles: ["OWNER", "MANAGER"] },
-      { label: "Submissions", href: "/submissions", icon: ClipboardList, roles: ["OWNER", "MANAGER"] },
     ],
   },
 ];
