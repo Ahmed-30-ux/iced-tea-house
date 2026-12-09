@@ -87,18 +87,26 @@ export function OrderDetailClient({
       .join("");
     win.document.write(`
       <html><head><title>${order.orderNumber}</title><style>
-        body{font-family:monospace;font-size:12px;padding:16px}
-        h1{font-size:16px} table{width:100%;border-collapse:collapse;margin-top:8px}
-        hr{border:none;border-top:1px dashed #000;margin:8px 0}
-        .tot{font-weight:bold} .r{text-align:right}
+        @page{size:80mm auto;margin:0}
+        *{box-sizing:border-box}
+        html,body{margin:0;padding:0}
+        body{width:72mm;font-family:'Courier New',Consolas,monospace;font-size:11px;line-height:1.35;padding:3mm 2mm;color:#000}
+        h1{font-size:15px;text-align:center;margin:0 0 2px;letter-spacing:1px}
+        .muted{color:#000;font-size:10px}
+        table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}
+        td{vertical-align:top;padding:1px 0}
+        hr{border:none;border-top:1px dashed #000;margin:6px 0}
+        .tot{font-weight:bold;font-size:12px}
+        .r{text-align:right}
+        center{text-align:center}
       </style></head><body>
         <h1>ICED TEA HOUSE</h1>
-        <div>@icedteahouse</div><hr>
+        <center class="muted">@icedteahouse</center><hr>
         <div><b>${order.orderNumber}</b> · ${typeLabel}</div>
         <div>${formatDateTime(order.orderDate)}</div>
         <div>Customer: ${order.customer}</div>
         <div>Source: ${order.source.split("_").join(" ")}</div>
-        ${order.isComplimentary ? '<div style="color:#7c3aed;font-weight:bold">★ PR / COMPLIMENTARY</div>' : ""}<hr>
+        ${order.isComplimentary ? '<div style="color:#000;font-weight:bold">* PR / COMPLIMENTARY *</div>' : ""}<hr>
         <table>${itemsHtml}</table><hr>
         <div>Subtotal: <span class="r" style="float:right">${formatCurrency(order.subtotal)}</span></div>
         ${order.discount > 0 ? `<div>Discount: <span class="r" style="float:right">-${formatCurrency(order.discount)}</span></div>` : ""}
@@ -110,7 +118,7 @@ export function OrderDetailClient({
       </body></html>`);
     win.document.close();
     win.focus();
-    win.print();
+    setTimeout(() => win.print(), 200);
   };
 
   const sendReceipt = async () => {
