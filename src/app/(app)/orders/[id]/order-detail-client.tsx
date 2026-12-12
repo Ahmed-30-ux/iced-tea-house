@@ -121,6 +121,46 @@ export function OrderDetailClient({
     setTimeout(() => win.print(), 200);
   };
 
+  const printKitchenSlip = () => {
+    const win = window.open("", "_blank", "width=280,height=600");
+    if (!win) return;
+    const typeLabel = order.orderType === "DINE_IN" ? "Dine-in" : order.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery";
+    const itemsHtml = order.items
+      .map(
+        (i) =>
+          `<tr><td style="width:28px;font-weight:bold;vertical-align:top">${i.quantity}x</td><td style="vertical-align:top"><b>${i.productName}</b>${i.instructions ? `<div class="note">* ${i.instructions}</div>` : ""}</td></tr>`
+      )
+      .join("");
+    win.document.write(`
+      <html><head><title>Kitchen - ${order.orderNumber}</title><style>
+        @page{size:80mm auto;margin:0}
+        *{box-sizing:border-box}
+        html,body{margin:0;padding:0}
+        body{width:72mm;font-family:'Courier New',Consolas,monospace;font-size:12px;line-height:1.35;padding:3mm 2mm;color:#000}
+        h1{font-size:16px;text-align:center;margin:0 0 2px;letter-spacing:1px}
+        .muted{font-size:10px;text-align:center}
+        table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+        td{padding:4px 0;border-bottom:1px dashed #999}
+        hr{border:none;border-top:1px dashed #000;margin:6px 0}
+        .big{font-size:14px;font-weight:bold}
+        .note{font-size:11px;margin-top:2px;font-weight:normal}
+        center{text-align:center}
+      </style></head><body>
+        <h1>KITCHEN SLIP</h1>
+        <div class="muted">ICED TEA HOUSE</div><hr>
+        <div class="big">${order.orderNumber} · ${typeLabel}</div>
+        <div>${formatDateTime(order.orderDate)}</div>
+        <div><b>Customer:</b> ${order.customer}</div>
+        ${order.isComplimentary ? '<div style="font-weight:bold">* PR / COMPLIMENTARY *</div>' : ""}
+        <hr>
+        <table>${itemsHtml}</table>
+        <hr><center>--- END ---</center>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 200);
+  };
+
   const sendReceipt = async () => {
     setBusy("email");
     const res = await sendOrderReceiptAction(order.id);
@@ -143,6 +183,9 @@ export function OrderDetailClient({
         }
         description={`Created ${formatDateTime(order.orderDate)} by ${order.createdBy}`}
       >
+        <Button variant="outline" size="sm" onClick={printKitchenSlip}>
+          <Utensils className="h-3.5 w-3.5" /> Kitchen Slip
+        </Button>
         <Button variant="outline" size="sm" onClick={printReceipt} disabled={terminal && order.status !== "COMPLETED"}>
           <Printer className="h-3.5 w-3.5" /> Receipt
         </Button>
