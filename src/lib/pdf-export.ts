@@ -40,11 +40,61 @@ function addCurrencyRow(doc: jsPDF, y: number, label: string, value: string) {
   return y + 6;
 }
 
+function lastTableY(doc: jsPDF) {
+  return (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 0;
+}
+
 export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: string) {
   const doc = new jsPDF();
-  const { salesReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, customerReport, financialReport } = data;
+  const { salesReport, dailyReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, customerReport, financialReport } = data;
 
   switch (tab) {
+    case "daily": {
+      const y = addBranding(doc, "Daily Sales Report", rangeLabel);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.setTextColor(...HEADER_COLOR);
+      doc.text("Orders by Status", 14, y);
+      autoTable(doc, {
+        startY: y + 4,
+        head: [["Status", "Orders", "Value"]],
+        body: dailyReport.statusSummary.map((s) => [s.status, String(s.count), `$${s.total.toFixed(2)}`]),
+        headStyles: { fillColor: HEADER_COLOR, textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: LIGHT_BG },
+        styles: { fontSize: 9 },
+      });
+
+      let nextY = lastTableY(doc) + 8;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.setTextColor(...HEADER_COLOR);
+      doc.text("Orders by Day & Status", 14, nextY);
+      autoTable(doc, {
+        startY: nextY + 4,
+        head: [["Day", "Pend", "Conf", "Prep", "Ready", "Done", "Canc", "Total", "Sales"]],
+        body: dailyReport.rows.map((d) => [d.label, String(d.pending), String(d.confirmed), String(d.preparing), String(d.ready), String(d.completed), String(d.cancelled), String(d.totalOrders), `$${d.sales.toFixed(2)}`]),
+        headStyles: { fillColor: HEADER_COLOR, textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: LIGHT_BG },
+        styles: { fontSize: 9 },
+      });
+
+      nextY = lastTableY(doc) + 8;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.setTextColor(...HEADER_COLOR);
+      doc.text("Order List", 14, nextY);
+      autoTable(doc, {
+        startY: nextY + 4,
+        head: [["Order", "Date", "Customer", "Items", "Total", "Payment", "Status"]],
+        body: dailyReport.orders.map((o) => [o.orderNumber, new Date(o.date).toLocaleString(), o.customer, String(o.itemCount), `$${o.total.toFixed(2)}`, o.paymentStatus, o.status]),
+        headStyles: { fillColor: HEADER_COLOR, textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: LIGHT_BG },
+        styles: { fontSize: 8 },
+      });
+      break;
+    }
+
     case "sales": {
       let y = addBranding(doc, "Sales Report", rangeLabel);
 
@@ -73,7 +123,7 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
         styles: { fontSize: 9 },
       });
 
-      y = (doc as any).lastAutoTable.finalY + 8;
+      y = lastTableY(doc) + 8;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.setTextColor(...HEADER_COLOR);

@@ -20,8 +20,17 @@ const ranges = [
   { key: "custom", label: "Custom" },
 ];
 
+const statusBadgeVariant: Record<string, "success" | "warning" | "secondary" | "neutral"> = {
+  PENDING: "warning",
+  CONFIRMED: "secondary",
+  PREPARING: "secondary",
+  READY: "success",
+  COMPLETED: "success",
+  CANCELLED: "neutral",
+};
+
 export function ReportsClient({ data, activeRange }: { data: ReportsData; activeRange: string }) {
-  const [tab, setTab] = useState("sales");
+  const [tab, setTab] = useState("daily");
   const [exporting, setExporting] = useState(false);
 
   const getCsv = (rows: Record<string, any>[], filename: string) => {
@@ -56,7 +65,7 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
     }
   };
 
-  const { summary, salesReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, customerReport, financialReport } = data;
+  const { summary, salesReport, dailyReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, customerReport, financialReport } = data;
 
   return (
     <div>
@@ -93,6 +102,7 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList variant="underline" className="mb-4 flex-wrap">
+          <TabsTrigger value="daily" variant="underline">Daily</TabsTrigger>
           <TabsTrigger value="sales" variant="underline">Sales</TabsTrigger>
           <TabsTrigger value="profit" variant="underline">Profit</TabsTrigger>
           <TabsTrigger value="products" variant="underline">Products</TabsTrigger>
@@ -102,6 +112,93 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
           <TabsTrigger value="customers" variant="underline">Customers</TabsTrigger>
           <TabsTrigger value="financial" variant="underline">Financial</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="daily">
+          <ReportCard
+            title="Daily Sales Report"
+            description={`${formatNumber(dailyReport.totalOrders)} orders in this period, all statuses`}
+            action={<CSVButton onClick={() => getCsv(dailyReport.orders.map((o) => ({ order: o.orderNumber, date: formatDateTime(o.date), customer: o.customer, type: o.type, items: o.itemCount, total: o.total, payment: o.paymentStatus, status: o.status })), "daily-report")} />}
+          >
+            <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {dailyReport.statusSummary.map((s) => (
+                <div key={s.status} className="rounded-xl border border-slate-200 bg-white p-3 text-center">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{s.status.toLowerCase()}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{s.count}</p>
+                  <p className="text-[11px] tabular-nums text-slate-500">{formatCurrency(s.total)}</p>
+                </div>
+              ))}
+            </div>
+
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Orders by day &amp; status</p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Day</TableHead>
+                  <TableHead className="text-center">Pending</TableHead>
+                  <TableHead className="text-center">Confirmed</TableHead>
+                  <TableHead className="text-center">Preparing</TableHead>
+                  <TableHead className="text-center">Ready</TableHead>
+                  <TableHead className="text-center">Completed</TableHead>
+                  <TableHead className="text-center">Cancelled</TableHead>
+                  <TableHead className="text-center">Total</TableHead>
+                  <TableHead className="text-right">Sales</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dailyReport.rows.map((d) => (
+                  <TableRow key={d.date}>
+                    <TableCell className="font-medium text-slate-700">{d.label}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.pending}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.confirmed}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.preparing}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.ready}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.completed}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.cancelled}</TableCell>
+                    <TableCell className="text-center font-semibold tabular-nums text-slate-800">{d.totalOrders}</TableCell>
+                    <TableCell className="text-right tabular-nums text-amber-700">{formatCurrency(d.sales)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Order list</p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-center">Items</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dailyReport.orders.length === 0 && (
+                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-slate-400">No orders in this period</TableCell></TableRow>
+                )}
+                {dailyReport.orders.map((o) => (
+                  <TableRow key={o.id}>
+                    <TableCell className="font-medium text-slate-800">{o.orderNumber}</TableCell>
+                    <TableCell className="text-xs text-slate-500">{formatDateTime(o.date)}</TableCell>
+                    <TableCell className="text-slate-600">{o.customer}</TableCell>
+                    <TableCell className="text-xs text-slate-500">{o.type.replace(/_/g, " ").toLowerCase()}</TableCell>
+                    <TableCell className="text-center tabular-nums">{o.itemCount}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{formatCurrency(o.total)}</TableCell>
+                    <TableCell>
+                      <Badge variant={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PARTIALLY_PAID" ? "warning" : "neutral"}>{o.paymentStatus.toLowerCase()}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={statusBadgeVariant[o.status] ?? "secondary"}>{o.status.toLowerCase()}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ReportCard>
+        </TabsContent>
 
         <TabsContent value="sales">
           <ReportCard

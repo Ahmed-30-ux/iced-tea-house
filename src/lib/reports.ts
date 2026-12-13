@@ -32,7 +32,7 @@ export function reportRange(key: string, customFrom?: string, customTo?: string)
 }
 
 export async function getReportsData(businessId: string, range: ReportRange) {
-  const [sales, orders, expenses, purchases, movementRows, customers, products, salesTxs] = await Promise.all([
+  const [sales, orders, allOrders, expenses, purchases, movementRows, customers, products, salesTxs] = await Promise.all([
     prisma.sale.findMany({
       where: { businessId, date: { gte: range.from, lte: range.to } },
       include: { product: { include: { category: true } } },
@@ -40,6 +40,11 @@ export async function getReportsData(businessId: string, range: ReportRange) {
     prisma.order.findMany({
       where: { businessId, status: "COMPLETED", orderDate: { gte: range.from, lte: range.to } },
       include: { customer: true, items: true },
+    }),
+    prisma.order.findMany({
+      where: { businessId, orderDate: { gte: range.from, lte: range.to } },
+      include: { customer: true, items: true },
+      orderBy: { orderDate: "asc" },
     }),
     prisma.expense.findMany({ where: { businessId, date: { gte: range.from, lte: range.to } } }),
     prisma.purchase.findMany({ where: { businessId, purchaseDate: { gte: range.from, lte: range.to } }, include: { supplier: true, items: true } }),
@@ -103,6 +108,55 @@ export async function getReportsData(businessId: string, range: ReportRange) {
   }
   const salesByDay = Array.from(dayMap.values());
 
+  // Daily report — every order regardless of status
+  const ORDER_STATUSES = ["PENDING", "CONFIRMED", "PREPARING", "READY", "COMPLETED", "CANCELLED"] as const;
+  const statusSummary = ORDER_STATUSES.map((status) => {
+    const matching = allOrders.filter((o) => o.status === status);
+    return {
+      status,
+      count: matching.length,
+      total: Math.round(matching.reduce((s, o) => s + o.total, 0) * 100) / 100,
+    };
+  });
+
+  const dailyRows = Array.from(dayMap.keys()).map((key) => {
+    const dayOrders = allOrders.filter((o) => o.orderDate.toISOString().slice(0, 10) === key);
+    const daySale = dayMap.get(key)!;
+    const counts: Record<string, number> = {};
+    for (const status of ORDER_STATUSES) counts[status] = dayOrders.filter((o) => o.status === status).length;
+    return {
+      date: key,
+      label: daySale.label,
+      pending: counts.PENDING,
+      confirmed: counts.CONFIRMED,
+      preparing: counts.PREPARING,
+      ready: counts.READY,
+      completed: counts.COMPLETED,
+      cancelled: counts.CANCELLED,
+      totalOrders: dayOrders.length,
+      sales: Math.round(daySale.sales * 100) / 100,
+      profit: Math.round(daySale.profit * 100) / 100,
+    };
+  });
+
+  const dailyReport = {
+    rows: dailyRows,
+    statusSummary,
+    totalOrders: allOrders.length,
+    orders: allOrders.map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      date: o.orderDate.toISOString(),
+      customer: o.customer?.name ?? "Walk-in",
+      status: o.status,
+      type: o.orderType,
+      paymentStatus: o.paymentStatus,
+      total: o.total,
+      itemCount: o.items.reduce((s, i) => s + i.quantity, 0),
+    })),
+  };
+
+
   // Expense breakdown
   const expenseMap = new Map<string, number>();
   for (const e of expenses) expenseMap.set(e.category, (expenseMap.get(e.category) ?? 0) + e.amount);
@@ -156,6 +210,7 @@ export async function getReportsData(businessId: string, range: ReportRange) {
       netSales,
       refunds,
     },
+    dailyReport,
     profitReport: {
       revenue,
       cogs,
