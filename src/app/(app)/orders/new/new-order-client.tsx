@@ -61,6 +61,7 @@ export function NewOrderClient({
   const [customerError, setCustomerError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [discount, setDiscount] = useState(0);
+  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("amount");
   const [submitting, setSubmitting] = useState(false);
   const [orderType, setOrderType] = useState("DINE_IN");
   const [isComplimentary, setIsComplimentary] = useState(false);
@@ -109,7 +110,10 @@ export function NewOrderClient({
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const cardFee = paymentMethod === "CARD" && !isComplimentary ? Math.round(subtotal * 0.025 * 100) / 100 : 0;
-  const total = isComplimentary ? 0 : Math.max(0, subtotal - discount + cardFee);
+  const discountAmount = discountMode === "percent"
+    ? Math.min(subtotal, Math.round((subtotal * Math.max(0, Math.min(100, discount)) / 100) * 100) / 100)
+    : Math.max(0, Math.min(subtotal, discount));
+  const total = isComplimentary ? 0 : Math.max(0, subtotal - discountAmount + cardFee);
 
   const submit = async (complete: boolean) => {
     if (!cart.length) {
@@ -119,7 +123,7 @@ export function NewOrderClient({
     setSubmitting(true);
     const form = new FormData();
     if (customerId) form.append("customerId", customerId);
-    form.append("discount", String(discount));
+    form.append("discount", String(discountAmount));
     form.append("paymentMethod", paymentMethod);
     form.append("amountPaid", isComplimentary ? "0" : complete ? String(total) : "0");
     form.append("paymentStatus", isComplimentary ? "PAID" : complete ? "PAID" : "UNPAID");
@@ -433,14 +437,22 @@ export function NewOrderClient({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <p className="mb-1 text-xs font-medium text-slate-600">Discount</p>
-                    <input
-                      type="number"
-                      min={0}
-                      value={discount || ""}
-                      onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))}
-                      placeholder="0"
-                      className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0}
+                        max={discountMode === "percent" ? 100 : undefined}
+                        value={discount || ""}
+                        onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))}
+                        placeholder="0"
+                        className="h-9 w-full min-w-0 rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                      <div className="inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5">
+                        <button type="button" onClick={() => setDiscountMode("amount")} className={`rounded-md px-2 py-1 text-[11px] font-medium ${discountMode === "amount" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>Rs</button>
+                        <button type="button" onClick={() => setDiscountMode("percent")} className={`rounded-md px-2 py-1 text-[11px] font-medium ${discountMode === "percent" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>%</button>
+                      </div>
+                    </div>
+                    {discountMode === "percent" && discount > 0 && <p className="mt-1 text-[11px] text-slate-500">= {formatCurrency(discountAmount)}</p>}
                   </div>
                   <div>
                     <p className="mb-1 text-xs font-medium text-slate-600">Payment</p>
@@ -474,9 +486,9 @@ export function NewOrderClient({
                 <div className="flex justify-between text-slate-500">
                   <span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span>
                 </div>
-                {discount > 0 && (
+                {discountAmount > 0 && (
                   <div className="flex justify-between text-rose-500">
-                    <span>Discount</span><span className="tabular-nums">-{formatCurrency(discount)}</span>
+                    <span>Discount{discountMode === "percent" ? ` (${discount}%)` : ""}</span><span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
                   </div>
                 )}
                 {cardFee > 0 && (
