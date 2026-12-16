@@ -146,7 +146,7 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
     }
 
     case "profit": {
-      const y = addBranding(doc, "Profit Report", rangeLabel);
+      let y = addBranding(doc, "Profit Report", rangeLabel);
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
@@ -213,7 +213,7 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
     }
 
     case "expenses": {
-      const y = addBranding(doc, "Expense Report", rangeLabel);
+      let y = addBranding(doc, "Expense Report", rangeLabel);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
@@ -236,7 +236,7 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
     }
 
     case "purchases": {
-      const y = addBranding(doc, "Purchase Report", rangeLabel);
+      let y = addBranding(doc, "Purchase Report", rangeLabel);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
