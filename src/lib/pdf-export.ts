@@ -100,7 +100,7 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
     }
 
     case "sales": {
-      const y = addBranding(doc, "Sales Report", rangeLabel);
+      let y = addBranding(doc, "Sales Report", rangeLabel);
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
