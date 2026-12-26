@@ -27,11 +27,17 @@ export function getRange(key: string, customFrom?: string, customTo?: string): D
       return { from: startOfDay(addMonths(new Date(), -2)), to };
     case "year":
       return { from: new Date(new Date().getFullYear(), 0, 1), to };
-    case "custom":
-      return {
-        from: customFrom ? new Date(customFrom) : startOfDay(addDays(new Date(), -6)),
-        to: customTo ? endOfDay(new Date(customTo)) : to,
+    case "custom": {
+      const parseLocal = (s: string) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return new Date(s);
       };
+      return {
+        from: customFrom ? startOfDay(parseLocal(customFrom)) : startOfDay(addDays(new Date(), -6)),
+        to: customTo ? endOfDay(parseLocal(customTo)) : to,
+      };
+    }
     default:
       return { from: startOfDay(addDays(new Date(), -6)), to };
   }

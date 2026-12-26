@@ -33,7 +33,7 @@ export function PurchaseActions({ purchaseId, status }: { purchaseId: string; st
         </Button>
         <Button
           variant="outline"
-          className="border-rose-200 text-rose-600 hover:bg-rose-50"
+          className="border-[#f0c2aa] text-[#992f27] hover:bg-[#fde8e3]"
           onClick={() => run("cancel", () => cancelPurchaseAction(purchaseId), "Purchase cancelled")}
           disabled={!!busy}
         >

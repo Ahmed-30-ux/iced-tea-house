@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { getSession } from "@/lib/auth";
 import { getReportsData, reportRange } from "@/lib/reports";
@@ -5,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 
 const ReportsClient = nextDynamic(
   () => import("./reports-client").then((m) => ({ default: m.ReportsClient })),
-  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-slate-100" /> }
+  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-[#f7ede3]" /> }
 );
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,8 @@ export default async function ReportsPage({
   searchParams: Promise<{ range?: string; from?: string; to?: string }>;
 }) {
   const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
   const sp = await searchParams;
   if (!session?.businessId) return null;
 

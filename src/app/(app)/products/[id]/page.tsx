@@ -70,16 +70,16 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     <div>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-600/15 to-amber-600/15 text-2xl">
-            🧋
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl  from-[#a83f21]/15 to-[#a83f21]/15 text-2xl">
+            iced.
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{product.name}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-[#31211a]">{product.name}</h1>
               <StockStatusBadge current={product.currentStock} reorder={product.reorderLevel} />
               <Badge variant={product.status === "ACTIVE" ? "success" : "neutral"}>{product.status.toLowerCase()}</Badge>
             </div>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <p className="mt-0.5 text-sm text-[#806a5f]">
               {product.sku && <span className="font-mono">{product.sku} · </span>}
               {product.category?.name ?? "Uncategorized"}
               {product.supplier ? ` · Supplier: ${product.supplier}` : ""}
@@ -94,7 +94,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <StatCard label="Selling Price" value={formatCurrency(product.sellingPrice)} sub={`${margin}% margin`} />
         <StatCard label="Cost Price" value={formatCurrency(product.costPrice)} />
         <StatCard label="Units Sold" value={formatNumber(unitsSold)} sub="all time" />
-        <StatCard label="Revenue" value={formatCurrency(revenue)} sub={`+${formatCurrency(profit)} profit`} accent="text-amber-700" />
+        <StatCard label="Revenue" value={formatCurrency(revenue)} sub={`+${formatCurrency(profit)} profit`} accent="text-[#a83f21]" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -107,16 +107,16 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <MovementTrendChart data={Array.from(trendMap.values())} />
             <div className="mt-4 space-y-1">
               {movements.slice(0, 12).map((m) => (
-                <div key={m.id} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+                <div key={m.id} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-[#fbf5ee]">
                   <div className="flex items-center gap-2">
                     <Badge variant={m.quantity > 0 ? "success" : "danger"}>{m.type.toLowerCase()}</Badge>
-                    <span className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</span>
+                    <span className="text-xs text-[#806a5f]">{formatDateTime(m.createdAt)}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={m.quantity > 0 ? "text-amber-700" : "text-rose-600"}>
+                    <span className={m.quantity > 0 ? "text-[#a83f21]" : "text-[#992f27]"}>
                       {m.quantity > 0 ? "+" : ""}{formatNumber(m.quantity)}
                     </span>
-                    <span className="text-xs text-slate-400">bal {formatNumber(m.balanceAfter)}</span>
+                    <span className="text-xs text-[#a3897b]">bal {formatNumber(m.balanceAfter)}</span>
                   </div>
                 </div>
               ))}
@@ -142,15 +142,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               </TableHeader>
               <TableBody>
                 {orderLines.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="py-8 text-center text-slate-400">No orders yet</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="py-8 text-center text-[#a3897b]">No orders yet</TableCell></TableRow>
                 )}
                 {orderLines.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="font-medium text-slate-700">{l.order.orderNumber}</TableCell>
-                    <TableCell className="text-slate-500">{l.order.customer?.name ?? "Walk-in"}</TableCell>
+                    <TableCell className="font-medium text-[#5a4339]">{l.order.orderNumber}</TableCell>
+                    <TableCell className="text-[#806a5f]">{l.order.customer?.name ?? "Walk-in"}</TableCell>
                     <TableCell className="text-center">{formatNumber(l.quantity)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(l.lineTotal)}</TableCell>
-                    <TableCell className="text-right text-xs text-slate-500">{formatDateTime(l.order.orderDate)}</TableCell>
+                    <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(l.order.orderDate)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -178,15 +178,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               </TableHeader>
               <TableBody>
                 {purchaseLines.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="py-8 text-center text-slate-400">No purchases yet</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="py-8 text-center text-[#a3897b]">No purchases yet</TableCell></TableRow>
                 )}
                 {purchaseLines.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="font-medium text-slate-700">{l.purchase.purchaseNumber}</TableCell>
+                    <TableCell className="font-medium text-[#5a4339]">{l.purchase.purchaseNumber}</TableCell>
                     <TableCell className="text-center">{formatNumber(l.quantity)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(l.unitCost)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(l.lineTotal)}</TableCell>
-                    <TableCell className="text-right text-xs text-slate-500">{formatDateTime(l.purchase.purchaseDate)}</TableCell>
+                    <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(l.purchase.purchaseDate)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -199,12 +199,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <CardTitle>Performance Summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Units sold</span><span className="font-medium">{formatNumber(unitsSold)}</span></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Revenue generated</span><span className="font-medium">{formatCurrency(revenue)}</span></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Estimated profit</span><span className="font-medium text-amber-700">{formatCurrency(profit)}</span></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Average order size</span><span className="font-medium">{sales.length ? formatNumber(revenue / sales.length) : "—"} {formatCurrency(0).replace("0", "")}units</span></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Reorder level</span><span className="font-medium">{formatNumber(product.reorderLevel)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Stock value at cost</span><span className="font-medium">{formatCurrency(stockValue)}</span></div>
+            <div className="flex justify-between border-b border-[#f7ede3] pb-2"><span className="text-[#806a5f]">Units sold</span><span className="font-medium">{formatNumber(unitsSold)}</span></div>
+            <div className="flex justify-between border-b border-[#f7ede3] pb-2"><span className="text-[#806a5f]">Revenue generated</span><span className="font-medium">{formatCurrency(revenue)}</span></div>
+            <div className="flex justify-between border-b border-[#f7ede3] pb-2"><span className="text-[#806a5f]">Estimated profit</span><span className="font-medium text-[#a83f21]">{formatCurrency(profit)}</span></div>
+            <div className="flex justify-between border-b border-[#f7ede3] pb-2"><span className="text-[#806a5f]">Average order size</span><span className="font-medium">{sales.length ? formatNumber(revenue / sales.length) : "—"} {formatCurrency(0).replace("0", "")}units</span></div>
+            <div className="flex justify-between border-b border-[#f7ede3] pb-2"><span className="text-[#806a5f]">Reorder level</span><span className="font-medium">{formatNumber(product.reorderLevel)}</span></div>
+            <div className="flex justify-between"><span className="text-[#806a5f]">Stock value at cost</span><span className="font-medium">{formatCurrency(stockValue)}</span></div>
           </CardContent>
         </Card>
       </div>
@@ -214,10 +214,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
 function StatCard({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`mt-1 text-xl font-bold tabular-nums tracking-tight text-slate-900 ${accent ?? ""}`}>{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-slate-400">{sub}</p>}
+    <div className="rounded-xl border border-[#e6cfc0] bg-white p-4">
+      <p className="text-xs font-medium text-[#806a5f]">{label}</p>
+      <p className={`mt-1 text-xl font-bold tabular-nums tracking-tight text-[#31211a] ${accent ?? ""}`}>{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-[#a3897b]">{sub}</p>}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function MovementTrendChart({
 
   if (!chartData.length) {
     return (
-      <div className="flex h-[240px] items-center justify-center text-sm text-slate-400">
+      <div className="flex h-[240px] items-center justify-center text-sm text-[#a3897b]">
         No stock movements recorded yet
       </div>
     );

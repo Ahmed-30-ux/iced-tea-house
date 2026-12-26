@@ -51,28 +51,28 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center p-4 pt-[10vh]">
-      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm animate-in fade-in" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-in zoom-in-95">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-4">
-          <Search className="h-4 w-4 text-slate-400" />
+      <div className="absolute inset-0 bg-[#241813]/40 backdrop-blur-sm animate-in fade-in" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#e6cfc0] bg-white shadow-2xl animate-in zoom-in-95">
+        <div className="flex items-center gap-2 border-b border-[#f7ede3] px-4">
+          <Search className="h-4 w-4 text-[#a3897b]" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search orders, products, customers, purchases..."
-            className="h-12 flex-1 text-sm outline-none placeholder:text-slate-400"
+            className="h-12 flex-1 text-sm outline-none placeholder:text-[#a3897b]"
           />
-          <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">ESC</kbd>
+          <kbd className="rounded border border-[#e6cfc0] bg-[#fbf5ee] px-1.5 py-0.5 text-[10px] text-[#a3897b]">ESC</kbd>
         </div>
 
         <div className="max-h-[50vh] overflow-y-auto p-2">
           {loading && (
-            <div className="flex items-center justify-center py-8 text-sm text-slate-400">
+            <div className="flex items-center justify-center py-8 text-sm text-[#a3897b]">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Searching...
             </div>
           )}
           {!loading && !query.trim() && (
-            <p className="px-3 py-6 text-center text-sm text-slate-400">
+            <p className="px-3 py-6 text-center text-sm text-[#a3897b]">
               Type to search across your business
             </p>
           )}
@@ -110,7 +110,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                 results.products.length === 0 &&
                 results.customers.length === 0 &&
                 results.purchases.length === 0 && (
-                  <p className="px-3 py-6 text-center text-sm text-slate-400">No results for “{query}”</p>
+                  <p className="px-3 py-6 text-center text-sm text-[#a3897b]">No results for “{query}”</p>
                 )}
             </div>
           )}
@@ -131,7 +131,7 @@ function ResultGroup({
 }) {
   return (
     <div>
-      <p className="flex items-center gap-1.5 px-2 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <p className="flex items-center gap-1.5 px-2 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#a3897b]">
         {icon}
         {title}
       </p>
@@ -157,13 +157,13 @@ function ResultRow({
     <Link
       href={href}
       onClick={onClose}
-      className="flex items-center justify-between rounded-lg px-3 py-2 transition-colors hover:bg-slate-50"
+      className="flex items-center justify-between rounded-lg px-3 py-2 transition-colors hover:bg-[#fbf5ee]"
     >
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-800">{title}</p>
-        {sub && <p className="truncate text-xs text-slate-400">{sub}</p>}
+        <p className="truncate text-sm font-medium text-[#3d2b23]">{title}</p>
+        {sub && <p className="truncate text-xs text-[#a3897b]">{sub}</p>}
       </div>
-      {right && <span className={cn("ml-3 shrink-0 text-xs font-medium text-slate-500")}>{right}</span>}
+      {right && <span className={cn("ml-3 shrink-0 text-xs font-medium text-[#806a5f]")}>{right}</span>}
     </Link>
   );
 }

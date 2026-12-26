@@ -1,317 +1,165 @@
 import Link from "next/link";
-import nextDynamic from "next/dynamic";
-import {
-  TrendingUp,
-  TrendingDown,
-  ShoppingCart,
-  Wallet,
-  Receipt,
-  Boxes,
-  ArrowUpRight,
-  ArrowRight,
-  Sparkles,
-  Plus,
-  Calendar,
-} from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight, ClipboardCheck, CircleDollarSign, CupSoda } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getDashboardData } from "@/lib/analytics";
-import { formatCurrency, formatNumber, formatDate, formatPercent, cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { PageHeader } from "@/components/page-header";
-import { DonutChart } from "@/components/charts/charts";
-import { OrderStatusBadge, PaymentStatusBadge, StockStatusBadge } from "@/components/ui/status";
-
-const TrendChartLoader = nextDynamic(
-  () => import("./dashboard-client").then((m) => ({ default: m.TrendChartLoader })),
-  { loading: () => <div className="h-[280px] animate-pulse rounded-xl bg-slate-100" /> }
-);
+import { formatCurrency, startOfDay, endOfDay } from "@/lib/utils";
+import { NotificationsButton } from "@/components/layout/notifications";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Dashboard - Iced Tea House" };
 
-function DashboardRangeSwitch() {
-  return (
-    <div className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500 lg:flex">
-      <Calendar className="h-3.5 w-3.5" />
-      Today's overview
-    </div>
-  );
-}
+const PKT = (d: Date) => d.toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit" });
+const PKT_DATE = (d: Date) => d.toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "long", year: "numeric" });
 
 export default async function DashboardPage() {
   const session = await getSession();
-  if (!session || !session.businessId) return null;
+  if (!session?.businessId) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
 
-  const data = await getDashboardData(session.businessId);
-  const currency = "PKR";
+  const from = startOfDay();
+  const to = endOfDay();
+  const [data, todayOrders, pending] = await Promise.all([
+    getDashboardData(session.businessId),
+    prisma.order.findMany({
+      where: { businessId: session.businessId, orderDate: { gte: from, lte: to }, status: { not: "CANCELLED" } },
+      include: { items: true },
+      orderBy: { orderDate: "desc" },
+    }),
+    prisma.order.count({ where: { businessId: session.businessId, status: "PENDING" } }),
+  ]);
 
-  const kpis = [
-    {
-      label: "Today's Sales",
-      value: data.kpis.todaySales,
-      compare: `vs yesterday`,
-      delta: data.kpis.todaySalesPct,
-      icon: ShoppingCart,
-      color: "bg-amber-50 text-amber-700",
-    },
-    {
-      label: "Today's Orders",
-      value: `${data.kpis.todayOrders} orders`,
-      compare: `vs yesterday`,
-      delta: data.kpis.todayOrdersPct,
-      icon: ArrowUpRight,
-      color: "bg-sky-50 text-sky-600",
-    },
-    {
-      label: "Gross Profit (7d)",
-      value: data.kpis.grossProfit,
-      compare: "vs prev week",
-      delta: data.kpis.grossProfitPct,
-      icon: Wallet,
-      color: "bg-violet-50 text-violet-600",
-    },
-    {
-      label: "Expenses (7d)",
-      value: data.kpis.expenses,
-      compare: "vs prev week",
-      delta: data.kpis.expensesPct,
-      icon: Receipt,
-      color: "bg-rose-50 text-rose-600",
-      invert: true,
-    },
-    {
-      label: "Net Profit (7d)",
-      value: data.kpis.netProfit,
-      compare: "vs prev week",
-      delta: data.kpis.netProfitPct,
-      icon: Wallet,
-      color: "bg-amber-50 text-amber-700",
-    },
-    {
-      label: "Low Stock Items",
-      value: `${data.kpis.lowStockCount} items`,
-      compare: data.kpis.cashBalance > 0 ? `Cash balance ${formatCurrency(data.kpis.cashBalance)}` : "No balance yet",
-      delta: data.lowStockItems.length > 0 ? -100 : 0,
-      icon: Boxes,
-      color: "bg-amber-50 text-amber-600",
-    },
+  const drinksSold = todayOrders.reduce((s, o) => s + o.items.reduce((a, i) => a + i.quantity, 0), 0);
+  const netSales = data.kpis.todaySales;
+  const hours = Array.from({ length: 11 }, (_, i) => i + 11);
+  const hourly = hours.map((h) => ({
+    hour: h,
+    count: todayOrders.reduce((s, o) => {
+      const pk = Number(new Date(o.orderDate).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "numeric", hour12: false }));
+      return pk === h ? s + o.items.reduce((a, i) => a + i.quantity, 0) : s;
+    }, 0),
+  }));
+  const maxHour = Math.max(1, ...hourly.map((h) => h.count));
+  const methods = ["CARD", "CASH", "BANK_TRANSFER", "OTHER"] as const;
+  const methodLabels: Record<string, string> = { CARD: "Card", CASH: "Cash", BANK_TRANSFER: "Transfer", OTHER: "Wallet" };
+  const paymentRows = methods.map((m) => ({
+    key: m,
+    label: methodLabels[m],
+    amount: todayOrders.filter((o) => o.paymentMethod === m && o.status === "COMPLETED").reduce((s, o) => s + o.total, 0),
+  }));
+  const paymentTotal = Math.max(1, paymentRows.reduce((s, r) => s + r.amount, 0));
+  const lastSync = data.recentOrders[0]?.orderDate ? PKT(new Date(data.recentOrders[0].orderDate)) : "—";
+
+  const metrics = [
+    { label: "Drinks sold today", value: String(drinksSold), icon: CupSoda, href: "/reports" },
+    { label: "Net sales today", value: formatCurrency(netSales), icon: CircleDollarSign, href: "/reports" },
+    { label: "Pending approvals", value: String(pending), icon: ClipboardCheck, href: "/orders" },
   ];
 
   return (
-    <div>
-      <PageHeader
-        title={`Good day, ${session.name.split(" ")[0]} 👋`}
-        description={new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-      >
-        <div className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500 md:flex">
-          <span className="h-2 w-2 rounded-full bg-amber-600" />
-          Business operating live
+    <div className="space-y-3">
+      <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.034em] text-[#31211a]">Today</h1>
+          <p className="text-xs text-[#70584c]">{PKT_DATE(new Date())} · Pakistan time</p>
         </div>
-        <DashboardRangeSwitch />
-      </PageHeader>
-
-      {/* KPI Grid */}
-      <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          const isUp = kpi.delta >= 0;
-          return (
-            <Card key={kpi.label} className="overflow-hidden">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between">
-                  <div className={cn("flex h-9 w-9 items-center justify-center rounded-xl", kpi.color)}>
-                    <Icon className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="text-right">
-                    <div
-                      className={cn(
-                        "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
-                        isUp ? "text-amber-700" : "text-rose-600"
-                      )}
-                    >
-                      {kpi.invert && kpi.delta !== -100 ? (
-                        isUp ? <TrendingDown className="h-3 w-3" /> : <TrendingUp className="h-3 w-3" />
-                      ) : (
-                        isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />
-                      )}
-                      {kpi.delta === -100 ? (data.lowStockItems.length > 0 ? "Alert" : "") : formatPercent(kpi.delta)}
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <p className="text-sm font-medium text-slate-500">{kpi.label}</p>
-                  <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight text-slate-900">
-                    {kpi.label.includes("Sales") || kpi.label.includes("Gross") || kpi.label.includes("Expenses") || kpi.label.includes("Net Profit") ? formatCurrency(Number(kpi.value)) : String(kpi.value)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400">{kpi.compare}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full bg-[#e5f3df] px-2.5 py-1 text-xs font-medium text-[#205d3a]">Last synced {lastSync} PKT</span>
+          <span className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#b28c79] bg-[#fffbf7] px-3 text-sm font-medium text-[#31211a]">Regular sales</span>
+          <NotificationsButton />
+        </div>
       </div>
 
-      {/* Sales overview + trend */}
-      <div className="mt-6">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle>Sales Overview</CardTitle>
-              <CardDescription>Sales, orders and profit over time</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <TrendChartLoader businessId={session.businessId} />
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {metrics.map(({ label, value, icon: Icon, href }) => (
+          <Link
+            key={label}
+            href={href}
+            className="flex min-h-[96px] items-center gap-3 rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] p-[14px] transition-colors hover:border-[#c45a3a]"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#fbe7d8] text-[#a83f21]">
+              <Icon className="h-[22px] w-[22px]" />
+            </span>
+            <span>
+              <span className="block text-sm font-medium text-[#70584c]">{label}</span>
+              <span className="mt-0.5 block text-[28px] font-semibold leading-[34px] tracking-[-0.035em] tabular-nums text-[#31211a]">{value}</span>
+            </span>
+          </Link>
+        ))}
       </div>
 
-      {/* Insights */}
-      {data.insights.length > 0 && (
-        <div className="mt-6 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/80 to-amber-50/40 p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-700" />
-            <h3 className="text-sm font-semibold text-amber-900">Business Insights</h3>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[3fr_2fr]">
+        <section className="rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.025em] text-[#31211a]">Drinks sold by hour</h2>
+            <small className="text-xs text-[#70584c]">Today · PKT</small>
           </div>
-          <ul className="space-y-2">
-            {data.insights.map((insight, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                <span
-                  className={cn(
-                    "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                    insight.type === "positive" && "bg-amber-600",
-                    insight.type === "negative" && "bg-rose-500",
-                    insight.type === "info" && "bg-sky-500"
-                  )}
-                />
-                {insight.text}
-              </li>
+          <div className="mt-3 flex h-[162px] items-end gap-2 border-b border-[#ebdacf] bg-[repeating-linear-gradient(to_bottom,transparent_0_39px,#ebdacf_39px_40px)] px-2">
+            {hourly.map(({ hour, count }) => (
+              <div key={hour} className="relative flex h-full flex-1 flex-col items-center justify-end">
+                <b className="mb-0.5 text-xs font-semibold tabular-nums text-[#31211a]">{count || ""}</b>
+                <div className="w-[68%] rounded-t-[4px] bg-[#bb5833]" style={{ height: `${(count / maxHour) * 100}%` }} />
+                <small className="absolute -bottom-[21px] text-[11px] text-[#70584c]">{hour === 11 ? "11am" : hour === 12 ? "12pm" : `${hour - 12}pm`}</small>
+              </div>
             ))}
-          </ul>
-        </div>
-      )}
+          </div>
+        </section>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Top products */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Top Products <span className="font-normal text-slate-400">(30 days)</span></CardTitle>
-          </CardHeader>
-          <CardContent>
-            {data.topProducts.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-400">No sales recorded yet</p>
-            ) : (
-              <div className="space-y-1">
-                {data.topProducts.map((p, i) => (
-                  <div key={p.id} className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-slate-50">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
-                      {i + 1}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-800">{p.name}</p>
-                      <p className="text-xs text-slate-400">{formatNumber(p.units)} units sold</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold tabular-nums text-slate-800">{formatCurrency(p.revenue)}</p>
-                      <p className="text-xs font-medium text-amber-700">+{formatCurrency(p.profit)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Expense breakdown */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Expenses by Category</CardTitle>
-            <CardDescription>Last 30 days</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.expensesByCat.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-400">No expenses yet</p>
-            ) : (
-              <DonutChart
-                data={data.expensesByCat.slice(0, 6).map((e) => ({ name: e.category, value: e.amount }))}
-                currency="PKR"
-                showValue={true}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Recent orders */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle>Recent Orders</CardTitle>
-            <Link href="/orders" className="flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-800">
-              View all <ArrowRight className="h-3 w-3" />
-            </Link>
-          </CardHeader>
-          <CardContent className="p-2">
-            <div className="divide-y divide-slate-50">
-              {data.recentOrders.map((o) => (
-                <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-800">{o.orderNumber}</p>
-                    <p className="truncate text-xs text-slate-400">
-                      {o.customer?.name ?? "Walk-in"} · {o.items.reduce((s, i) => s + i.quantity, 0)} items
-                    </p>
-                  </div>
-                  <div className="hidden sm:block">
-                    <OrderStatusBadge status={o.status} />
-                  </div>
-                  <div className="hidden sm:block">
-                    <PaymentStatusBadge status={o.paymentStatus} />
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold tabular-nums text-slate-800">{formatCurrency(o.total)}</p>
-                    <p className="text-xs text-slate-400">{formatDate(o.orderDate, "MMM d")}</p>
-                  </div>
-                </Link>
-              ))}
-              {data.recentOrders.length === 0 && (
-                <p className="py-8 text-center text-sm text-slate-400">No orders yet</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Inventory alerts */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle>Inventory Alerts</CardTitle>
-            <Badge variant="warning">{data.lowStockItems.length} items</Badge>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {data.lowStockItems.length === 0 ? (
-              <div className="py-6 text-center text-sm text-slate-400">
-                <p className="text-xl">✓</p>
-                <p className="mt-1">All stock levels are healthy</p>
-              </div>
-            ) : (
-              data.lowStockItems.map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-100 p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-800">{p.name}</p>
-                    <p className="text-xs text-slate-400">{formatNumber(p.currentStock)} in stock · reorder at {formatNumber(p.reorderLevel)}</p>
-                  </div>
-                  <StockStatusBadge current={p.currentStock} reorder={p.reorderLevel} />
+        <section className="rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] p-4">
+          <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.025em] text-[#31211a]">Payment breakdown</h2>
+          <div className="mt-3 space-y-3">
+            {paymentRows.map((r) => (
+              <div key={r.key} className="space-y-1">
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#70584c]">{r.label}</span>
+                  <span className="tabular-nums font-semibold text-[#31211a]">{formatCurrency(r.amount)}</span>
                 </div>
-              ))
-            )}
-            <Link href="/inventory" className="flex items-center gap-1 pt-1 text-xs font-medium text-amber-700 hover:text-amber-800">
-              Go to inventory <ArrowRight className="h-3 w-3" />
-            </Link>
-          </CardContent>
-        </Card>
+                <div className="h-[9px] overflow-hidden rounded-[3px] bg-[#f8e3d6]">
+                  <div className="h-full rounded-[3px] bg-[#b9522e]" style={{ width: `${(r.amount / paymentTotal) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
+
+      <section className="rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.025em] text-[#31211a]">Recent orders</h2>
+          <Link href="/orders" className="inline-flex items-center gap-1 text-sm font-medium text-[#a83f21] hover:underline">All orders <ArrowRight className="h-3.5 w-3.5" /></Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-[#fbe7d8] text-left text-[13px] font-medium text-[#31211a]">
+                {["Slip", "Cup name", "Items", "Recorded", "Method", "Amount"].map((h, i) => (
+                  <th key={h} className={`h-9 px-2.5 ${i === 5 ? "text-right" : ""}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.recentOrders.slice(0, 6).map((o) => {
+                const cup = /Cup:\s*([^|]+)/.exec(o.notes ?? "")?.[1]?.trim() || o.customer?.name || "Walk-in";
+                return (
+                  <tr key={o.id} className="border-b border-[#e6cfc0] last:border-0">
+                    <td className="h-11 px-2.5"><Link href={`/orders/${o.id}`} className="font-semibold text-[#a83f21] hover:underline">#{o.orderNumber}</Link></td>
+                    <td className="h-11 px-2.5 text-[#31211a]">{cup}</td>
+                    <td className="h-11 px-2.5 text-[#70584c]">{o.items.reduce((s, i) => s + i.quantity, 0)} drinks</td>
+                    <td className="h-11 px-2.5 text-[#70584c]">{PKT(new Date(o.orderDate))} PKT</td>
+                    <td className="h-11 px-2.5 text-[#70584c]">{o.paymentMethod ? o.paymentMethod.split("_")[0].toLowerCase() : "—"}</td>
+                    <td className="h-11 px-2.5 text-right font-semibold tabular-nums text-[#31211a]">{formatCurrency(o.total)}</td>
+                  </tr>
+                );
+              })}
+              {data.recentOrders.length === 0 && (
+                <tr><td colSpan={6} className="py-10 text-center text-[#70584c]">No orders yet. Take the first order at the counter.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

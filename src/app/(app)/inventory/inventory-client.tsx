@@ -40,7 +40,7 @@ export function InventoryClient({ products }: { products: Row[] }) {
   return (
     <div>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-[#806a5f]">
           {filtered.length} products · value {formatCurrency(totalValue)}
         </p>
         <div className="flex gap-2">
@@ -69,7 +69,7 @@ export function InventoryClient({ products }: { products: Row[] }) {
           <TableBody>
             {filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-slate-400">No inventory items match</TableCell>
+                <TableCell colSpan={6} className="py-12 text-center text-[#a3897b]">No inventory items match</TableCell>
               </TableRow>
             )}
             {filtered.map((p) => {
@@ -77,28 +77,28 @@ export function InventoryClient({ products }: { products: Row[] }) {
               return (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link href={`/products/${p.id}`} className="font-medium text-slate-800 hover:text-amber-800 hover:underline">
+                    <Link href={`/products/${p.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
                       {p.name}
                     </Link>
-                    <p className="text-xs text-slate-400">{p.sku ?? ""}</p>
+                    <p className="text-xs text-[#a3897b]">{p.sku ?? ""}</p>
                   </TableCell>
-                  <TableCell className="text-slate-600">{p.category}</TableCell>
+                  <TableCell className="text-[#70584c]">{p.category}</TableCell>
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <span className="font-semibold tabular-nums text-slate-800">{formatNumber(p.currentStock)}</span>
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                      <span className="font-semibold tabular-nums text-[#3d2b23]">{formatNumber(p.currentStock)}</span>
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[#f7ede3]">
                         <div
                           className={cn(
                             "h-full rounded-full transition-all",
-                            p.currentStock <= 0 ? "bg-rose-500" : ratio <= 100 ? "bg-amber-500" : "bg-amber-600"
+                            p.currentStock <= 0 ? "bg-[#992f27]" : ratio <= 100 ? "bg-[#a83f21]" : "bg-[#a83f21]"
                           )}
                           style={{ width: `${Math.min(100, Math.max(8, ratio))}%` }}
                         />
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-slate-500">{formatNumber(p.reorderLevel)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-slate-700">{formatCurrency(p.currentStock * p.costPrice)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-[#806a5f]">{formatNumber(p.reorderLevel)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-[#5a4339]">{formatCurrency(p.currentStock * p.costPrice)}</TableCell>
                   <TableCell><StockStatusBadge current={p.currentStock} reorder={p.reorderLevel} /></TableCell>
                 </TableRow>
               );

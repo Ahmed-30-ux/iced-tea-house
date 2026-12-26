@@ -1,6 +1,8 @@
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
 import { PageHeader } from "@/components/page-header";
+import { requireAuth } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { SubmissionsClient } from "./submissions-client";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,8 @@ async function getSubmissions(): Promise<Submission[]> {
 }
 
 export default async function SubmissionsPage() {
+  const session = await requireAuth();
+  if (session.role === "STAFF") redirect("/orders/new");
   const submissions = await getSubmissions();
 
   return (

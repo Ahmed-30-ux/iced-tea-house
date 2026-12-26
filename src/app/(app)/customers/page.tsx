@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 export default async function CustomersPage() {
   const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
   if (!session?.businessId) return null;
 
   const customers = await prisma.customer.findMany({

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 
 const SettingsClient = nextDynamic(
   () => import("./settings-client").then((m) => ({ default: m.SettingsClient })),
-  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-slate-100" /> }
+  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-[#f7ede3]" /> }
 );
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ export const metadata = { title: "Settings - Iced Tea House" };
 
 export default async function SettingsPage() {
   const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
   if (!session?.businessId) return null;
 
   const [business, users, categories, locations, recentAudit] = await Promise.all([

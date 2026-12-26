@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ import { TransactionTypeBadge } from "@/components/ui/status";
 
 const FinanceClient = nextDynamic(
   () => import("./finance-client").then((m) => ({ default: m.FinanceClient })),
-  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-slate-100" /> }
+  { loading: () => <div className="h-[400px] animate-pulse rounded-xl bg-[#f7ede3]" /> }
 );
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export default async function FinancePage({
   searchParams: Promise<{ range?: string }>;
 }) {
   const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
   const sp = await searchParams;
   if (!session?.businessId) return null;
 
@@ -38,11 +41,11 @@ export default async function FinancePage({
   });
 
   const cards = [
-    { label: "Total Revenue", value: metrics.netSales, color: "text-amber-700", sub: `${metrics.orderCount} orders` },
-    { label: "COGS", value: metrics.cogs, color: "text-slate-700", sub: `${formatCurrency(metrics.grossProfit)} gross profit` },
-    { label: "Gross Profit", value: metrics.grossProfit, color: "text-violet-600" },
-    { label: "Operating Expenses", value: metrics.expenses, color: "text-rose-600" },
-    { label: "Net Profit", value: metrics.netProfit, color: metrics.netProfit >= 0 ? "text-amber-700" : "text-rose-600" },
+    { label: "Total Revenue", value: metrics.netSales, color: "text-[#a83f21]", sub: `${metrics.orderCount} orders` },
+    { label: "COGS", value: metrics.cogs, color: "text-[#5a4339]", sub: `${formatCurrency(metrics.grossProfit)} gross profit` },
+    { label: "Gross Profit", value: metrics.grossProfit, color: "text-[#8a4b3b]" },
+    { label: "Operating Expenses", value: metrics.expenses, color: "text-[#992f27]" },
+    { label: "Net Profit", value: metrics.netProfit, color: metrics.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]" },
   ];
 
   return (
@@ -53,41 +56,41 @@ export default async function FinancePage({
 
       <div className="stagger mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-medium text-slate-500">{c.label}</p>
+          <div key={c.label} className="rounded-xl border border-[#e6cfc0] bg-white p-4">
+            <p className="text-xs font-medium text-[#806a5f]">{c.label}</p>
             <p className={`mt-1 text-xl font-bold tabular-nums tracking-tight ${c.color}`}>{formatCurrency(c.value)}</p>
-            {c.sub && <p className="mt-0.5 text-[11px] text-slate-400">{c.sub}</p>}
+            {c.sub && <p className="mt-0.5 text-[11px] text-[#a3897b]">{c.sub}</p>}
           </div>
         ))}
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-          <p className="text-xs font-medium text-amber-800">Cash In</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-amber-900">+{formatCurrency(metrics.cashIn)}</p>
+        <div className="rounded-xl border border-[#e8b49a] bg-[#fbe7d8]/60 p-4">
+          <p className="text-xs font-medium text-[#772b18]">Cash In</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-[#5c2314]">+{formatCurrency(metrics.cashIn)}</p>
         </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-          <p className="text-xs font-medium text-rose-700">Cash Out</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-rose-800">-{formatCurrency(metrics.cashOut)}</p>
+        <div className="rounded-xl border border-[#f0c2aa] bg-[#fde8e3]/60 p-4">
+          <p className="text-xs font-medium text-[#7d241e]">Cash Out</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-[#992f27]">-{formatCurrency(metrics.cashOut)}</p>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-          <p className="text-xs font-medium text-amber-700">Accounts Receivable</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-amber-800">{formatCurrency(accounts.accountsReceivable)}</p>
-          <p className="text-[11px] text-amber-600">{accounts.countReceivable} unpaid orders</p>
+        <div className="rounded-xl border border-[#e8b49a] bg-[#fbe7d8]/60 p-4">
+          <p className="text-xs font-medium text-[#a83f21]">Accounts Receivable</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-[#772b18]">{formatCurrency(accounts.accountsReceivable)}</p>
+          <p className="text-[11px] text-[#a83f21]">{accounts.countReceivable} unpaid orders</p>
         </div>
-        <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4">
-          <p className="text-xs font-medium text-sky-700">Accounts Payable</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-sky-800">{formatCurrency(accounts.accountsPayable)}</p>
-          <p className="text-[11px] text-sky-600">{accounts.countPayable} unpaid purchases</p>
+        <div className="rounded-xl border border-[#e6cfc0] bg-[#eef5f0]/60 p-4">
+          <p className="text-xs font-medium text-[#205d3a]">Accounts Payable</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-[#205d3a]">{formatCurrency(accounts.accountsPayable)}</p>
+          <p className="text-[11px] text-[#205d3a]">{accounts.countPayable} unpaid purchases</p>
         </div>
       </div>
 
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4">
+      <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6cfc0] bg-white px-5 py-4">
         <div>
-          <p className="text-sm font-medium text-slate-500">Running Cash / Bank Balance</p>
-          <p className="text-2xl font-bold tabular-nums text-slate-900">{formatCurrency(balance?.balance ?? 0)}</p>
+          <p className="text-sm font-medium text-[#806a5f]">Running Cash / Bank Balance</p>
+          <p className="text-2xl font-bold tabular-nums text-[#31211a]">{formatCurrency(balance?.balance ?? 0)}</p>
         </div>
-        <p className="text-xs text-slate-400">Latest balance across all ledger entries</p>
+        <p className="text-xs text-[#a3897b]">Latest balance across all ledger entries</p>
       </div>
 
       <FinanceClient
@@ -107,12 +110,12 @@ function FinanceRangeSwitch({ active }: { active: string }) {
     { key: "year", label: "This Year" },
   ];
   return (
-    <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+    <div className="inline-flex items-center gap-1 rounded-lg bg-[#f7ede3] p-1">
       {ranges.map((r) => (
         <a
           key={r.key}
           href={`/finance?range=${r.key}`}
-          className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${active === r.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+          className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${active === r.key ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]"}`}
         >
           {r.label}
         </a>

@@ -30,7 +30,7 @@ export function PaymentMethodBadge({ method }: { method: string | null }) {
     CARD: "Card",
     OTHER: "Other",
   };
-  return <span className="text-sm text-slate-600">{method ? map[method] ?? method : "—"}</span>;
+  return <span className="text-sm text-[#70584c]">{method ? map[method] ?? method : "—"}</span>;
 }
 
 export function PurchaseStatusBadge({ status }: { status: string }) {

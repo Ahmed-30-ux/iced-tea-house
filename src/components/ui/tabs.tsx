@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const tabListVariants = cva(
-  "inline-flex items-center gap-1 rounded-lg bg-stone-100 p-1 text-stone-600",
+  "inline-flex items-center gap-1 rounded-lg bg-[#f7ede3] p-1 text-[#70584c]",
   {
     variants: {
       variant: {
@@ -49,7 +49,7 @@ export function TabsList({
   variant?: "default" | "underline";
   className?: string;
 }) {
-  return <div className={cn(tabListVariants({ variant }), variant === "underline" && "border-b border-slate-200", className)}>{children}</div>;
+  return <div className={cn(tabListVariants({ variant }), variant === "underline" && "border-b border-[#e6cfc0]", className)}>{children}</div>;
 }
 
 export function TabsTrigger({
@@ -71,15 +71,15 @@ export function TabsTrigger({
       <button
         onClick={() => setValue(value)}
         className={cn(
-          "relative px-3 py-2 text-sm font-medium text-stone-500 transition-colors hover:text-stone-800",
-          active && "text-stone-900",
+          "relative px-3 py-2 text-sm font-medium text-[#806a5f] transition-colors hover:text-[#3d2b23]",
+          active && "text-[#31211a]",
           className
         )}
       >
         {children}
         <span
           className={cn(
-            "absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-amber-700 transition-all",
+            "absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#90361d] transition-all",
             active ? "opacity-100" : "opacity-0"
           )}
         />
@@ -92,7 +92,7 @@ export function TabsTrigger({
       onClick={() => setValue(value)}
       className={cn(
         "rounded-md px-3 py-1.5 text-sm font-medium transition-all",
-        active ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-700",
+        active ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]",
         className
       )}
     >

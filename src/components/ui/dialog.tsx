@@ -69,16 +69,16 @@ export function DialogContent({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm animate-in fade-in" onClick={closeDialog} />
+      <div className="absolute inset-0 bg-[#241813]/40 backdrop-blur-sm animate-in fade-in" onClick={closeDialog} />
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl animate-in zoom-in-95",
+          "relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-[#e6cfc0] bg-white shadow-2xl animate-in zoom-in-95",
           className
         )}
       >
         <button
           onClick={closeDialog}
-          className="absolute right-4 top-4 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+          className="absolute right-4 top-4 rounded-md p-1 text-[#a3897b] transition-colors hover:bg-[#f7ede3] hover:text-[#70584c]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -89,19 +89,19 @@ export function DialogContent({
 }
 
 export function DialogHeader({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("px-5 py-4 border-b border-slate-100", className)}>{children}</div>;
+  return <div className={cn("px-5 py-4 border-b border-[#f7ede3]", className)}>{children}</div>;
 }
 
 export function DialogTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-base font-semibold text-slate-900">{children}</h2>;
+  return <h2 className="text-base font-semibold text-[#31211a]">{children}</h2>;
 }
 
 export function DialogDescription({ children }: { children: React.ReactNode }) {
-  return <p className="mt-0.5 text-sm text-slate-500">{children}</p>;
+  return <p className="mt-0.5 text-sm text-[#806a5f]">{children}</p>;
 }
 
 export function DialogFooter({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex items-center justify-end gap-2 px-5 py-4 border-t border-slate-100", className)}>{children}</div>;
+  return <div className={cn("flex items-center justify-end gap-2 px-5 py-4 border-t border-[#f7ede3]", className)}>{children}</div>;
 }
 
 export { DialogTrigger as DialogClose };

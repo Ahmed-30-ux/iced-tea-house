@@ -2,6 +2,8 @@ import { readFile } from "fs/promises";
 import { join } from "path";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
+import { requireAuth } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { SubmissionDetailClient } from "./submission-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -217,6 +219,8 @@ function formatValue(val: unknown): string {
 }
 
 export default async function SubmissionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await requireAuth();
+  if (session.role === "STAFF") redirect("/orders/new");
   const { id } = await params;
   const filename = decodeURIComponent(id);
 

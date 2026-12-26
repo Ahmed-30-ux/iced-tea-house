@@ -3,17 +3,25 @@ import { startOfDay, endOfDay } from "@/lib/utils";
 
 export type ReportRange = { from: Date; to: Date };
 
+function localDateKey(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function reportRange(key: string, customFrom?: string, customTo?: string): ReportRange {
   const to = endOfDay(new Date());
   switch (key) {
     case "today":
       return { from: startOfDay(), to };
-    case "week":
+    case "week": {
       const d1 = new Date();
       const day = d1.getDay();
       const diff = day === 0 ? -6 : 1 - day;
-      const monday = startOfDay(new Date(d1.setDate(d1.getDate() + diff)));
+      const monday = startOfDay(new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + diff));
       return { from: monday, to };
+    }
     case "month":
       return { from: new Date(new Date().getFullYear(), new Date().getMonth(), 1), to };
     case "lastMonth": {
@@ -21,11 +29,17 @@ export function reportRange(key: string, customFrom?: string, customTo?: string)
       const last = new Date(new Date().getFullYear(), new Date().getMonth(), 0, 23, 59, 59, 999);
       return { from: first, to: last };
     }
-    case "custom":
-      return {
-        from: customFrom ? new Date(customFrom) : startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-        to: customTo ? endOfDay(new Date(customTo)) : to,
+    case "custom": {
+      const parseLocal = (s: string) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return new Date(s);
       };
+      return {
+        from: customFrom ? startOfDay(parseLocal(customFrom)) : startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
+        to: customTo ? endOfDay(parseLocal(customTo)) : to,
+      };
+    }
     default:
       return { from: startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), to };
   }
@@ -57,11 +71,11 @@ export async function getReportsData(businessId: string, range: ReportRange) {
     prisma.financialTransaction.findMany({ where: { businessId, date: { gte: range.from, lte: range.to } } }),
   ]);
 
-  const revenue = sales.reduce((s, x) => s + x.revenue, 0);
+  const revenue = orders.reduce((s, o) => s + o.total, 0);
   const refunds = salesTxs.filter((t) => t.type === "REFUND").reduce((s, t) => s + t.moneyOut, 0);
   const netSales = revenue - refunds;
   const cogs = orders.reduce((s, o) => s + o.totalCogs, 0);
-  const grossProfit = netSales - cogs;
+  const grossProfit = orders.reduce((s, o) => s + (o.grossProfit ?? Math.round((o.total - o.totalCogs) * 100) / 100), 0) - refunds;
   const expensesTotal = expenses.reduce((s, e) => s + e.amount, 0);
   const netProfit = grossProfit - expensesTotal;
   const purchasesTotal = purchases.reduce((s, p) => s + p.totalCost, 0);
@@ -86,25 +100,20 @@ export async function getReportsData(businessId: string, range: ReportRange) {
 
   // Sales by day for report
   const dayMap = new Map<string, { label: string; sales: number; orders: number; profit: number }>();
-  const dayCount = Math.ceil((range.to.getTime() - range.from.getTime()) / 86400000) + 1;
+  const dayCount = Math.max(1, Math.round((startOfDay(range.to).getTime() - startOfDay(range.from).getTime()) / 86400000) + 1);
   for (let i = 0; i < dayCount; i++) {
-    const d = new Date(range.from);
-    d.setDate(d.getDate() + i);
-    const key = d.toISOString().slice(0, 10);
+    const d = new Date(range.from.getFullYear(), range.from.getMonth(), range.from.getDate() + i);
+    const key = localDateKey(d);
     dayMap.set(key, { label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }), sales: 0, orders: 0, profit: 0 });
   }
-  for (const s of sales) {
-    const key = s.date.toISOString().slice(0, 10);
+  for (const o of orders) {
+    const key = localDateKey(o.orderDate);
     const cur = dayMap.get(key);
     if (cur) {
-      cur.sales += s.revenue;
-      cur.profit += s.profit;
+      cur.sales += o.total;
+      cur.profit += o.grossProfit ?? Math.round((o.total - o.totalCogs) * 100) / 100;
+      cur.orders += 1;
     }
-  }
-  for (const o of orders) {
-    const key = o.orderDate.toISOString().slice(0, 10);
-    const cur = dayMap.get(key);
-    if (cur) cur.orders += 1;
   }
   const salesByDay = Array.from(dayMap.values());
 
@@ -120,7 +129,7 @@ export async function getReportsData(businessId: string, range: ReportRange) {
   });
 
   const dailyRows = Array.from(dayMap.keys()).map((key) => {
-    const dayOrders = allOrders.filter((o) => o.orderDate.toISOString().slice(0, 10) === key);
+    const dayOrders = allOrders.filter((o) => localDateKey(o.orderDate) === key);
     const daySale = dayMap.get(key)!;
     const counts: Record<string, number> = {};
     for (const status of ORDER_STATUSES) counts[status] = dayOrders.filter((o) => o.status === status).length;

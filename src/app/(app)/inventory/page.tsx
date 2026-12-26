@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getInventorySummary } from "@/lib/analytics";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function InventoryPage() {
   const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
   if (!session?.businessId) return null;
 
   const [summary, products, recentMovements] = await Promise.all([
@@ -29,12 +32,12 @@ export default async function InventoryPage() {
   ]);
 
   const stats = [
-    { label: "Products", value: formatNumber(summary.totalProducts), icon: Boxes, color: "bg-sky-50 text-sky-600" },
-    { label: "Stock Value", value: formatCurrency(summary.stockValue), sub: `${formatCurrency(summary.retailValue)} retail`, icon: Wallet, color: "bg-amber-50 text-amber-700" },
-    { label: "Incoming", value: `+${formatNumber(summary.incoming)}`, sub: "purchases & returns", icon: TrendingUp, color: "bg-amber-50 text-amber-700" },
-    { label: "Outgoing", value: `-${formatNumber(summary.outgoing)}`, sub: "sales & damage", icon: TrendingDown, color: "bg-rose-50 text-rose-600" },
-    { label: "Low Stock", value: formatNumber(summary.low), icon: AlertTriangle, color: "bg-amber-50 text-amber-600" },
-    { label: "Out of Stock", value: formatNumber(summary.outOfStock), icon: PackageX, color: "bg-rose-50 text-rose-600" },
+    { label: "Products", value: formatNumber(summary.totalProducts), icon: Boxes, color: "bg-[#eef5f0] text-[#205d3a]" },
+    { label: "Stock Value", value: formatCurrency(summary.stockValue), sub: `${formatCurrency(summary.retailValue)} retail`, icon: Wallet, color: "bg-[#fbe7d8] text-[#a83f21]" },
+    { label: "Incoming", value: `+${formatNumber(summary.incoming)}`, sub: "purchases & returns", icon: TrendingUp, color: "bg-[#fbe7d8] text-[#a83f21]" },
+    { label: "Outgoing", value: `-${formatNumber(summary.outgoing)}`, sub: "sales & damage", icon: TrendingDown, color: "bg-[#fde8e3] text-[#992f27]" },
+    { label: "Low Stock", value: formatNumber(summary.low), icon: AlertTriangle, color: "bg-[#fbe7d8] text-[#a83f21]" },
+    { label: "Out of Stock", value: formatNumber(summary.outOfStock), icon: PackageX, color: "bg-[#fde8e3] text-[#992f27]" },
   ];
 
   return (
@@ -48,13 +51,13 @@ export default async function InventoryPage() {
         {stats.map((s) => {
           const Icon = s.icon;
           return (
-            <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-4">
+            <div key={s.label} className="rounded-xl border border-[#e6cfc0] bg-white p-4">
               <div className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg ${s.color}`}>
                 <Icon className="h-4 w-4" />
               </div>
-              <p className="text-lg font-bold tabular-nums text-slate-900">{s.value}</p>
-              <p className="text-xs text-slate-500">{s.label}</p>
-              {s.sub && <p className="text-[10px] text-slate-400">{s.sub}</p>}
+              <p className="text-lg font-bold tabular-nums text-[#31211a]">{s.value}</p>
+              <p className="text-xs text-[#806a5f]">{s.label}</p>
+              {s.sub && <p className="text-[10px] text-[#a3897b]">{s.sub}</p>}
             </div>
           );
         })}
@@ -81,17 +84,17 @@ export default async function InventoryPage() {
           </CardHeader>
           <CardContent className="space-y-1">
             {recentMovements.length === 0 && (
-              <p className="py-6 text-center text-sm text-slate-400">No stock movements yet</p>
+              <p className="py-6 text-center text-sm text-[#a3897b]">No stock movements yet</p>
             )}
             {recentMovements.map((m) => (
-              <div key={m.id} className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-slate-50">
+              <div key={m.id} className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-[#fbf5ee]">
                 <div className="min-w-0">
-                  <p className="truncate text-slate-700">{m.productName}</p>
-                  <p className="text-[11px] text-slate-400">{formatDateTime(m.createdAt)}</p>
+                  <p className="truncate text-[#5a4339]">{m.productName}</p>
+                  <p className="text-[11px] text-[#a3897b]">{formatDateTime(m.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={m.quantity > 0 ? "success" : "danger"}>{m.type.toLowerCase()}</Badge>
-                  <span className={`font-semibold tabular-nums ${m.quantity > 0 ? "text-amber-700" : "text-rose-600"}`}>
+                  <span className={`font-semibold tabular-nums ${m.quantity > 0 ? "text-[#a83f21]" : "text-[#992f27]"}`}>
                     {m.quantity > 0 ? "+" : ""}{formatNumber(m.quantity)}
                   </span>
                 </div>

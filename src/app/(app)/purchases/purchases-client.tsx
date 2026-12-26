@@ -161,11 +161,11 @@ export function PurchasesClient({
               {filtered.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link href={`/purchases/${p.id}`} className="font-medium text-amber-800 hover:underline">
+                    <Link href={`/purchases/${p.id}`} className="font-medium text-[#772b18] hover:underline">
                       {p.purchaseNumber}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-slate-600">{p.supplier}</TableCell>
+                  <TableCell className="text-[#70584c]">{p.supplier}</TableCell>
                   <TableCell className="text-center tabular-nums">{formatNumber(p.itemCount)}</TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{formatCurrency(p.totalCost)}</TableCell>
                   <TableCell><PaymentStatusBadge status={p.paymentStatus} /></TableCell>
@@ -174,17 +174,17 @@ export function PurchasesClient({
                       <PurchaseStatusBadge status={p.status} />
                       {p.status === "PENDING" && (
                         <>
-                          <button onClick={() => receive(p.id)} className="text-xs font-medium text-amber-700 hover:underline">
+                          <button onClick={() => receive(p.id)} className="text-xs font-medium text-[#a83f21] hover:underline">
                             Receive
                           </button>
-                          <button onClick={() => cancel(p.id)} className="text-xs text-slate-400 hover:text-rose-500">
+                          <button onClick={() => cancel(p.id)} className="text-xs text-[#a3897b] hover:text-[#992f27]">
                             Cancel
                           </button>
                         </>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-xs text-slate-500">{formatDate(p.purchaseDate)}</TableCell>
+                  <TableCell className="text-right text-xs text-[#806a5f]">{formatDate(p.purchaseDate)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -228,7 +228,7 @@ export function PurchasesClient({
                 </Button>
               </div>
               {terms.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-slate-200 py-6 text-center text-sm text-slate-400">
+                <p className="rounded-lg border border-dashed border-[#e6cfc0] py-6 text-center text-sm text-[#a3897b]">
                   Add products to this purchase
                 </p>
               ) : (
@@ -259,7 +259,7 @@ export function PurchasesClient({
                         placeholder="Cost"
                         className="w-24"
                       />
-                      <button type="button" onClick={() => setTerms((terms) => terms.filter((_, j) => j !== i))} className="text-slate-300 hover:text-rose-500">
+                      <button type="button" onClick={() => setTerms((terms) => terms.filter((_, j) => j !== i))} className="text-[#dcc3b2] hover:text-[#992f27]">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -279,9 +279,9 @@ export function PurchasesClient({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
-              <span className="text-sm text-slate-500">Total cost</span>
-              <span className="text-lg font-bold tabular-nums text-slate-900">{formatCurrency(total)}</span>
+            <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
+              <span className="text-sm text-[#806a5f]">Total cost</span>
+              <span className="text-lg font-bold tabular-nums text-[#31211a]">{formatCurrency(total)}</span>
             </div>
 
             <DialogFooter className="px-0">

@@ -70,14 +70,14 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#f7ede3] p-1">
           {ranges.map((r) => (
             <a
               key={r.key}
               href={r.key === "custom" ? "/reports" : `/reports?range=${r.key}`}
               className={cn(
                 "rounded-md px-3 py-1 text-xs font-medium transition-all",
-                activeRange === r.key && !(r.key === "custom") ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                activeRange === r.key && !(r.key === "custom") ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]"
               )}
             >
               {r.label}
@@ -121,15 +121,15 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
           >
             <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
               {dailyReport.statusSummary.map((s) => (
-                <div key={s.status} className="rounded-xl border border-slate-200 bg-white p-3 text-center">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{s.status.toLowerCase()}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{s.count}</p>
-                  <p className="text-[11px] tabular-nums text-slate-500">{formatCurrency(s.total)}</p>
+                <div key={s.status} className="rounded-xl border border-[#e6cfc0] bg-white p-3 text-center">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-[#a3897b]">{s.status.toLowerCase()}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-[#31211a]">{s.count}</p>
+                  <p className="text-[11px] tabular-nums text-[#806a5f]">{formatCurrency(s.total)}</p>
                 </div>
               ))}
             </div>
 
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Orders by day &amp; status</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#a3897b]">Orders by day &amp; status</p>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -147,21 +147,21 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               <TableBody>
                 {dailyReport.rows.map((d) => (
                   <TableRow key={d.date}>
-                    <TableCell className="font-medium text-slate-700">{d.label}</TableCell>
+                    <TableCell className="font-medium text-[#5a4339]">{d.label}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.pending}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.confirmed}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.preparing}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.ready}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.completed}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.cancelled}</TableCell>
-                    <TableCell className="text-center font-semibold tabular-nums text-slate-800">{d.totalOrders}</TableCell>
-                    <TableCell className="text-right tabular-nums text-amber-700">{formatCurrency(d.sales)}</TableCell>
+                    <TableCell className="text-center font-semibold tabular-nums text-[#3d2b23]">{d.totalOrders}</TableCell>
+                    <TableCell className="text-right tabular-nums text-[#a83f21]">{formatCurrency(d.sales)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
 
-            <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Order list</p>
+            <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-[#a3897b]">Order list</p>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -177,14 +177,14 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               </TableHeader>
               <TableBody>
                 {dailyReport.orders.length === 0 && (
-                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-slate-400">No orders in this period</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-[#a3897b]">No orders in this period</TableCell></TableRow>
                 )}
                 {dailyReport.orders.map((o) => (
                   <TableRow key={o.id}>
-                    <TableCell className="font-medium text-slate-800">{o.orderNumber}</TableCell>
-                    <TableCell className="text-xs text-slate-500">{formatDateTime(o.date)}</TableCell>
-                    <TableCell className="text-slate-600">{o.customer}</TableCell>
-                    <TableCell className="text-xs text-slate-500">{o.type.replace(/_/g, " ").toLowerCase()}</TableCell>
+                    <TableCell className="font-medium text-[#3d2b23]">{o.orderNumber}</TableCell>
+                    <TableCell className="text-xs text-[#806a5f]">{formatDateTime(o.date)}</TableCell>
+                    <TableCell className="text-[#70584c]">{o.customer}</TableCell>
+                    <TableCell className="text-xs text-[#806a5f]">{o.type.replace(/_/g, " ").toLowerCase()}</TableCell>
                     <TableCell className="text-center tabular-nums">{o.itemCount}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(o.total)}</TableCell>
                     <TableCell>
@@ -208,7 +208,7 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
           >
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="mb-2 space-y-1.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Daily performance</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#a3897b]">Daily performance</p>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -221,28 +221,28 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
                   <TableBody>
                     {salesReport.salesByDay.map((d) => (
                       <TableRow key={d.label}>
-                        <TableCell className="font-medium text-slate-700">{d.label}</TableCell>
+                        <TableCell className="font-medium text-[#5a4339]">{d.label}</TableCell>
                         <TableCell className="text-center">{d.orders}</TableCell>
                         <TableCell className="text-right tabular-nums">{formatCurrency(d.sales)}</TableCell>
-                        <TableCell className="text-right tabular-nums text-amber-700">{formatCurrency(d.profit)}</TableCell>
+                        <TableCell className="text-right tabular-nums text-[#a83f21]">{formatCurrency(d.profit)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Revenue by product</p>
-                <div className="space-y-1.5 rounded-lg border border-slate-100 p-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#a3897b]">Revenue by product</p>
+                <div className="space-y-1.5 rounded-lg border border-[#f7ede3] p-3">
                   {salesReport.productPerformance.slice(0, 10).map((p, i) => {
                     const pct = salesReport.netSales > 0 ? (p.revenue / salesReport.netSales) * 100 : 0;
                     return (
                       <div key={p.name}>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="truncate text-slate-700">{p.name}</span>
-                          <span className="font-medium tabular-nums text-slate-800">{formatCurrency(p.revenue)} <span className="text-xs text-slate-400">({pct.toFixed(0)}%)</span></span>
+                          <span className="truncate text-[#5a4339]">{p.name}</span>
+                          <span className="font-medium tabular-nums text-[#3d2b23]">{formatCurrency(p.revenue)} <span className="text-xs text-[#a3897b]">({pct.toFixed(0)}%)</span></span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                          <div className="h-full bg-amber-600" style={{ width: `${Math.min(100, pct)}%` }} />
+                        <div className="h-1.5 overflow-hidden rounded-full bg-[#f7ede3]">
+                          <div className="h-full bg-[#a83f21]" style={{ width: `${Math.min(100, pct)}%` }} />
                         </div>
                       </div>
                     );
@@ -260,14 +260,14 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
             action={<CSVButton onClick={() => getCsv([{ revenue: profitReport.revenue, cogs: profitReport.cogs, grossProfit: profitReport.grossProfit, expenses: profitReport.expenses, netProfit: profitReport.netProfit }], "profit-report")} />}
           >
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              <MetricBox label="Revenue" value={formatCurrency(profitReport.revenue)} color="text-amber-700" />
-              <MetricBox label="COGS" value={formatCurrency(profitReport.cogs)} color="text-slate-700" />
-              <MetricBox label="Gross Profit" value={formatCurrency(profitReport.grossProfit)} color="text-violet-600" />
-              <MetricBox label="Operating Expenses" value={formatCurrency(profitReport.expenses)} color="text-rose-600" />
-              <MetricBox label="Net Profit" value={formatCurrency(profitReport.netProfit)} color={profitReport.netProfit >= 0 ? "text-amber-700" : "text-rose-600"} />
+              <MetricBox label="Revenue" value={formatCurrency(profitReport.revenue)} color="text-[#a83f21]" />
+              <MetricBox label="COGS" value={formatCurrency(profitReport.cogs)} color="text-[#5a4339]" />
+              <MetricBox label="Gross Profit" value={formatCurrency(profitReport.grossProfit)} color="text-[#8a4b3b]" />
+              <MetricBox label="Operating Expenses" value={formatCurrency(profitReport.expenses)} color="text-[#992f27]" />
+              <MetricBox label="Net Profit" value={formatCurrency(profitReport.netProfit)} color={profitReport.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]"} />
             </div>
-            <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-              <p className="font-semibold text-slate-800">How it's calculated</p>
+            <div className="mt-4 rounded-xl bg-[#fbf5ee] p-4 text-sm text-[#70584c]">
+              <p className="font-semibold text-[#3d2b23]">How it's calculated</p>
               <p className="mt-1">Revenue {formatCurrency(profitReport.revenue)} - COGS {formatCurrency(profitReport.cogs)} = Gross Profit {formatCurrency(profitReport.grossProfit)}</p>
               <p>Gross Profit - Expenses {formatCurrency(profitReport.expenses)} = <b>Net Profit {formatCurrency(profitReport.netProfit)}</b></p>
             </div>
@@ -293,15 +293,15 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               </TableHeader>
               <TableBody>
                 {productPerformance.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="py-10 text-center text-slate-400">No sales in this period</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="py-10 text-center text-[#a3897b]">No sales in this period</TableCell></TableRow>
                 )}
                 {productPerformance.map((p) => (
                   <TableRow key={p.name}>
-                    <TableCell className="font-medium text-slate-800">{p.name}</TableCell>
+                    <TableCell className="font-medium text-[#3d2b23]">{p.name}</TableCell>
                     <TableCell className="text-center">{formatNumber(p.units)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(p.avgPrice)}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(p.revenue)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-amber-700">{formatCurrency(p.profit)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-[#a83f21]">{formatCurrency(p.profit)}</TableCell>
                     <TableCell className="text-right">
                       <Badge variant={p.margin >= 50 ? "success" : p.margin >= 30 ? "secondary" : "warning"}>{p.margin}%</Badge>
                     </TableCell>
@@ -330,9 +330,9 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               <TableBody>
                 {inventoryReport.rows.map((r) => (
                   <TableRow key={r.name}>
-                    <TableCell className="font-medium text-slate-800">{r.name}</TableCell>
-                    <TableCell className="text-right tabular-nums text-amber-700">+{formatNumber(r.in)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-rose-600">-{formatNumber(r.out)}</TableCell>
+                    <TableCell className="font-medium text-[#3d2b23]">{r.name}</TableCell>
+                    <TableCell className="text-right tabular-nums text-[#a83f21]">+{formatNumber(r.in)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-[#992f27]">-{formatNumber(r.out)}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatNumber(r.in - r.out)}</TableCell>
                   </TableRow>
                 ))}
@@ -348,37 +348,37 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
             action={<CSVButton onClick={() => getCsv(expenseReport.rows.map((r) => ({ category: r.category, amount: r.amount })), "expense-report")} />}
           >
             {expenseReport.rows.length === 0 ? (
-              <p className="py-10 text-center text-slate-400">No expenses in this period</p>
+              <p className="py-10 text-center text-[#a3897b]">No expenses in this period</p>
             ) : (
               <div className="grid gap-6 lg:grid-cols-2">
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">By category</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#a3897b]">By category</p>
                   <div className="space-y-2">
                     {expenseReport.rows.map((r) => {
                       const pct = expenseReport.total > 0 ? (r.amount / expenseReport.total) * 100 : 0;
                       return (
                         <div key={r.category}>
                           <div className="flex justify-between text-sm">
-                            <span className="text-slate-700">{r.category}</span>
+                            <span className="text-[#5a4339]">{r.category}</span>
                             <span className="font-medium tabular-nums">{formatCurrency(r.amount)} ({pct.toFixed(0)}%)</span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                            <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(100, pct)}%` }} />
+                          <div className="h-2 overflow-hidden rounded-full bg-[#f7ede3]">
+                            <div className="h-full rounded-full bg-[#992f27]" style={{ width: `${Math.min(100, pct)}%` }} />
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-5">
-                  <p className="text-sm font-semibold text-slate-800">Biggest expense</p>
+                <div className="rounded-xl bg-[#fbf5ee] p-5">
+                  <p className="text-sm font-semibold text-[#3d2b23]">Biggest expense</p>
                   {expenseReport.rows[0] ? (
                     <>
-                      <p className="mt-1 text-2xl font-bold text-slate-900">{expenseReport.rows[0].category}</p>
-                      <p className="text-slate-500">{formatCurrency(expenseReport.rows[0].amount)}</p>
+                      <p className="mt-1 text-2xl font-bold text-[#31211a]">{expenseReport.rows[0].category}</p>
+                      <p className="text-[#806a5f]">{formatCurrency(expenseReport.rows[0].amount)}</p>
                     </>
                   ) : (
-                    <p className="mt-1 text-slate-500">No data</p>
+                    <p className="mt-1 text-[#806a5f]">No data</p>
                   )}
                 </div>
               </div>
@@ -406,14 +406,14 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               <TableBody>
                 {purchaseReport.rows.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-medium text-slate-800">{p.purchaseNumber}</TableCell>
-                    <TableCell className="text-slate-600">{p.supplier}</TableCell>
+                    <TableCell className="font-medium text-[#3d2b23]">{p.purchaseNumber}</TableCell>
+                    <TableCell className="text-[#70584c]">{p.supplier}</TableCell>
                     <TableCell className="text-center">{formatNumber(p.itemCount)}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(p.totalCost)}</TableCell>
                     <TableCell>
                       <Badge variant={p.status === "RECEIVED" ? "success" : p.status === "PENDING" ? "warning" : "neutral"}>{p.status.toLowerCase()}</Badge>
                     </TableCell>
-                    <TableCell className="text-right text-xs text-slate-500">{formatDateTime(p.date)}</TableCell>
+                    <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(p.date)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -437,11 +437,11 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               </TableHeader>
               <TableBody>
                 {customerReport.length === 0 && (
-                  <TableRow><TableCell colSpan={3} className="py-10 text-center text-slate-400">No customer activity in this period</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={3} className="py-10 text-center text-[#a3897b]">No customer activity in this period</TableCell></TableRow>
                 )}
                 {customerReport.map((c) => (
                   <TableRow key={c.id}>
-                    <TableCell className="font-medium text-slate-800">{c.name}</TableCell>
+                    <TableCell className="font-medium text-[#3d2b23]">{c.name}</TableCell>
                     <TableCell className="text-center">{c.orders}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(c.spent)}</TableCell>
                   </TableRow>
@@ -458,14 +458,14 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
             action={<CSVButton onClick={() => getCsv([financialReport], "financial-report")} />}
           >
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              <MetricBox label="Revenue" value={formatCurrency(financialReport.revenue)} color="text-amber-700" />
-              <MetricBox label="Refunds" value={formatCurrency(financialReport.refunds)} color="text-rose-600" />
-              <MetricBox label="Net Sales" value={formatCurrency(financialReport.netSales)} color="text-slate-800" />
-              <MetricBox label="COGS" value={formatCurrency(financialReport.cogs)} color="text-slate-600" />
-              <MetricBox label="Gross Profit" value={formatCurrency(financialReport.grossProfit)} color="text-violet-600" />
-              <MetricBox label="Expenses" value={formatCurrency(financialReport.expensesTotal)} color="text-rose-600" />
-              <MetricBox label="Purchases" value={formatCurrency(financialReport.purchasesTotal)} color="text-sky-600" />
-              <MetricBox label="Net Profit" value={formatCurrency(financialReport.netProfit)} color={financialReport.netProfit >= 0 ? "text-amber-700" : "text-rose-600"} />
+              <MetricBox label="Revenue" value={formatCurrency(financialReport.revenue)} color="text-[#a83f21]" />
+              <MetricBox label="Refunds" value={formatCurrency(financialReport.refunds)} color="text-[#992f27]" />
+              <MetricBox label="Net Sales" value={formatCurrency(financialReport.netSales)} color="text-[#3d2b23]" />
+              <MetricBox label="COGS" value={formatCurrency(financialReport.cogs)} color="text-[#70584c]" />
+              <MetricBox label="Gross Profit" value={formatCurrency(financialReport.grossProfit)} color="text-[#8a4b3b]" />
+              <MetricBox label="Expenses" value={formatCurrency(financialReport.expensesTotal)} color="text-[#992f27]" />
+              <MetricBox label="Purchases" value={formatCurrency(financialReport.purchasesTotal)} color="text-[#205d3a]" />
+              <MetricBox label="Net Profit" value={formatCurrency(financialReport.netProfit)} color={financialReport.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]"} />
             </div>
           </ReportCard>
         </TabsContent>
@@ -499,17 +499,17 @@ function CSVButton({ onClick }: { onClick: () => void }) {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{value}</p>
+    <div className="rounded-xl border border-[#e6cfc0] bg-white p-4">
+      <p className="text-xs font-medium text-[#806a5f]">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums text-[#31211a]">{value}</p>
     </div>
   );
 }
 
 function MetricBox({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
+    <div className="rounded-xl border border-[#e6cfc0] bg-white p-4">
+      <p className="text-xs font-medium text-[#806a5f]">{label}</p>
       <p className={`mt-1 text-lg font-bold tabular-nums ${color}`}>{value}</p>
     </div>
   );

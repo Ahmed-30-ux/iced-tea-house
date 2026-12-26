@@ -42,14 +42,14 @@ export function SubmissionDetailClient({
       <div className="space-y-6">
         {sections.map(([sectionName, items]) => (
           <Card key={sectionName} className="overflow-hidden">
-            <div className="border-b border-stone-100 bg-stone-50 px-5 py-3">
-              <h2 className="text-sm font-semibold text-stone-800">{sectionName}</h2>
+            <div className="border-b border-[#f7ede3] bg-[#fbf5ee] px-5 py-3">
+              <h2 className="text-sm font-semibold text-[#3d2b23]">{sectionName}</h2>
             </div>
-            <div className="divide-y divide-stone-50">
+            <div className="divide-y divide-[#fbf5ee]">
               {items.map((item) => (
                 <div key={item.key} className="grid grid-cols-1 gap-1 px-5 py-3 sm:grid-cols-3">
-                  <dt className="text-sm font-medium text-slate-500">{item.label}</dt>
-                  <dd className="text-sm text-slate-900 sm:col-span-2">{item.value}</dd>
+                  <dt className="text-sm font-medium text-[#806a5f]">{item.label}</dt>
+                  <dd className="text-sm text-[#31211a] sm:col-span-2">{item.value}</dd>
                 </div>
               ))}
             </div>

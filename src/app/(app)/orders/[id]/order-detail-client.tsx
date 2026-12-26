@@ -195,13 +195,13 @@ export function OrderDetailClient({
             Send Receipt
           </Button>
         )}
-        <Link href="/orders" className="text-sm text-slate-500 hover:text-slate-700">Back to orders</Link>
+        <Link href="/orders" className="text-sm text-[#806a5f] hover:text-[#5a4339]">Back to orders</Link>
       </PageHeader>
 
       {/* Status flow */}
       {!terminal && (
-        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
-          <span className="mr-1 text-xs font-medium text-slate-500">Move to:</span>
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-[#e6cfc0] bg-white p-3">
+          <span className="mr-1 text-xs font-medium text-[#806a5f]">Move to:</span>
           {statusFlow.filter((s) => s !== "COMPLETED" && s !== "CANCELLED").map((s) => (
             <button
               key={s}
@@ -209,14 +209,14 @@ export function OrderDetailClient({
               className={cn(
                 "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                 order.status === s
-                  ? "border-amber-600 bg-amber-50 text-amber-800"
-                  : "border-slate-200 text-slate-600 hover:border-amber-300"
+                  ? "border-[#a83f21] bg-[#fbe7d8] text-[#772b18]"
+                  : "border-[#e6cfc0] text-[#70584c] hover:border-[#d99b7d]"
               )}
             >
               {s.charAt(0) + s.slice(1).toLowerCase()}
             </button>
           ))}
-          <div className="mx-2 hidden h-4 w-px bg-slate-200 sm:block" />
+          <div className="mx-2 hidden h-4 w-px bg-[#e6cfc0] sm:block" />
           {order.status !== "COMPLETED" && (
             <Button size="sm" onClick={() => run("complete", () => completeOrderAction(order.id), "Order completed — inventory and revenue updated")} disabled={!!busy}>
               {busy === "complete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -226,7 +226,7 @@ export function OrderDetailClient({
           <Button
             variant="outline"
             size="sm"
-            className="border-rose-200 text-rose-600 hover:bg-rose-50"
+            className="border-[#f0c2aa] text-[#992f27] hover:bg-[#fde8e3]"
             onClick={() => run("cancel", () => cancelOrderAction(order.id), "Order cancelled — inventory and finances reversed")}
             disabled={!!busy}
           >
@@ -256,10 +256,10 @@ export function OrderDetailClient({
                 <TableBody>
                   {order.items.map((i) => (
                     <TableRow key={i.id}>
-                      <TableCell className="font-medium text-slate-800">
+                      <TableCell className="font-medium text-[#3d2b23]">
                         {i.productName}
                         {i.instructions && (
-                          <div className="mt-0.5 flex items-center gap-1 text-xs text-amber-600">
+                          <div className="mt-0.5 flex items-center gap-1 text-xs text-[#a83f21]">
                             <MessageSquare className="h-3 w-3" />
                             {i.instructions}
                           </div>
@@ -273,18 +273,18 @@ export function OrderDetailClient({
                 </TableBody>
               </Table>
             </CardContent>
-            <div className="border-t border-slate-100 px-5 py-4">
+            <div className="border-t border-[#f7ede3] px-5 py-4">
               <div className="ml-auto max-w-xs space-y-1.5 text-sm">
-                <div className="flex justify-between text-slate-500">
+                <div className="flex justify-between text-[#806a5f]">
                   <span>Subtotal</span><span className="tabular-nums">{formatCurrency(order.subtotal)}</span>
                 </div>
                 {order.discount > 0 && (
-                  <div className="flex justify-between text-rose-500">
+                  <div className="flex justify-between text-[#992f27]">
                     <span>Discount</span><span className="tabular-nums">-{formatCurrency(order.discount)}</span>
                   </div>
                 )}
                 {order.cardFee > 0 && (
-                  <div className="flex justify-between text-amber-600">
+                  <div className="flex justify-between text-[#a83f21]">
                     <span>Card fee (2.5%)</span><span className="tabular-nums">{formatCurrency(order.cardFee)}</span>
                   </div>
                 )}
@@ -293,23 +293,23 @@ export function OrderDetailClient({
                     <span>PR / Complimentary</span><span className="tabular-nums font-semibold">FREE</span>
                   </div>
                 )}
-                <div className="flex justify-between font-bold text-slate-900">
+                <div className="flex justify-between font-bold text-[#31211a]">
                   <span>Total</span><span className="tabular-nums">{order.isComplimentary ? "FREE" : formatCurrency(order.total)}</span>
                 </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Paid</span><span className="tabular-nums text-amber-700">{formatCurrency(order.amountPaid)}</span>
+                <div className="flex justify-between text-[#806a5f]">
+                  <span>Paid</span><span className="tabular-nums text-[#a83f21]">{formatCurrency(order.amountPaid)}</span>
                 </div>
                 {awaitingPayment > 0 && (
-                  <div className="flex justify-between text-rose-500">
+                  <div className="flex justify-between text-[#992f27]">
                     <span>Balance due</span><span className="tabular-nums">{formatCurrency(awaitingPayment)}</span>
                   </div>
                 )}
                 {order.status === "COMPLETED" && (
                   <>
-                    <div className="flex justify-between border-t border-slate-100 pt-1.5 text-slate-500">
+                    <div className="flex justify-between border-t border-[#f7ede3] pt-1.5 text-[#806a5f]">
                       <span>COGS</span><span className="tabular-nums">{formatCurrency(order.totalCogs)}</span>
                     </div>
-                    <div className="flex justify-between font-semibold text-amber-800">
+                    <div className="flex justify-between font-semibold text-[#772b18]">
                       <span>Gross Profit</span><span className="tabular-nums">{formatCurrency(order.grossProfit)}</span>
                     </div>
                   </>
@@ -328,18 +328,18 @@ export function OrderDetailClient({
             </CardHeader>
             <CardContent>
               {order.payments.length === 0 ? (
-                <p className="py-4 text-center text-sm text-slate-400">No payments recorded yet</p>
+                <p className="py-4 text-center text-sm text-[#a3897b]">No payments recorded yet</p>
               ) : (
-                <div className="divide-y divide-slate-50">
+                <div className="divide-y divide-[#fbf5ee]">
                   {order.payments.map((p) => (
                     <div key={p.id} className="flex items-center justify-between py-2.5">
                       <div className="flex items-center gap-2">
-                        <Banknote className="h-4 w-4 text-amber-600" />
-                        <span className="text-sm text-slate-600">{p.method.split("_").join(" ").toLowerCase()}</span>
+                        <Banknote className="h-4 w-4 text-[#a83f21]" />
+                        <span className="text-sm text-[#70584c]">{p.method.split("_").join(" ").toLowerCase()}</span>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium tabular-nums text-slate-800">{formatCurrency(p.amount)}</p>
-                        <p className="text-xs text-slate-400">{formatDateTime(p.date)}</p>
+                        <p className="text-sm font-medium tabular-nums text-[#3d2b23]">{formatCurrency(p.amount)}</p>
+                        <p className="text-xs text-[#a3897b]">{formatDateTime(p.date)}</p>
                       </div>
                     </div>
                   ))}
@@ -347,13 +347,13 @@ export function OrderDetailClient({
               )}
 
               {order.paymentStatus !== "PAID" && order.status !== "CANCELLED" && (
-                <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
+                <div className="mt-4 flex flex-col gap-2 border-t border-[#f7ede3] pt-4 sm:flex-row sm:items-center">
                   <input
                     type="number"
                     value={payAmount}
                     onChange={(e) => setPayAmount(e.target.value)}
                     placeholder={String(awaitingPayment)}
-                    className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none sm:w-36"
+                    className="h-9 w-full rounded-lg border border-[#e6cfc0] px-3 text-sm focus:border-[#a83f21] focus:outline-none sm:w-36"
                   />
                   <Button
                     size="sm"
@@ -376,28 +376,28 @@ export function OrderDetailClient({
               <CardTitle>Order Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div className="flex justify-between"><span className="text-slate-500">Customer</span><span className="font-medium text-slate-800">{order.customer}</span></div>
-              <div className="flex justify-between"><span className="text-slate-500">Date</span><span className="font-medium text-slate-800">{formatDateTime(order.orderDate)}</span></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Customer</span><span className="font-medium text-[#3d2b23]">{order.customer}</span></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Date</span><span className="font-medium text-[#3d2b23]">{formatDateTime(order.orderDate)}</span></div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500">Type</span>
-                <span className="flex items-center gap-1 font-medium text-slate-800">
-                  {order.orderType === "DINE_IN" && <Utensils className="h-3.5 w-3.5 text-amber-600" />}
-                  {order.orderType === "TAKEAWAY" && <Package className="h-3.5 w-3.5 text-blue-600" />}
-                  {order.orderType === "DELIVERY" && <Truck className="h-3.5 w-3.5 text-green-600" />}
+                <span className="text-[#806a5f]">Type</span>
+                <span className="flex items-center gap-1 font-medium text-[#3d2b23]">
+                  {order.orderType === "DINE_IN" && <Utensils className="h-3.5 w-3.5 text-[#a83f21]" />}
+                  {order.orderType === "TAKEAWAY" && <Package className="h-3.5 w-3.5 text-[#a83f21]" />}
+                  {order.orderType === "DELIVERY" && <Truck className="h-3.5 w-3.5 text-[#205d3a]" />}
                   {order.orderType === "DINE_IN" ? "Dine-in" : order.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery"}
                 </span>
               </div>
-              <div className="flex justify-between"><span className="text-slate-500">Source</span><span className="font-medium text-slate-800">{order.source.split("_").join(" ").toLowerCase()}</span></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Source</span><span className="font-medium text-[#3d2b23]">{order.source.split("_").join(" ").toLowerCase()}</span></div>
               {order.isComplimentary && (
                 <div className="flex items-center gap-1.5 rounded-lg bg-purple-50 px-3 py-2 text-sm text-purple-700">
                   <Gift className="h-4 w-4" /> PR / Complimentary Order
                 </div>
               )}
-              <div className="flex justify-between"><span className="text-slate-500">Payment</span><PaymentStatusBadge status={order.paymentStatus} /></div>
-              <div className="flex justify-between"><span className="text-slate-500">Status</span><OrderStatusBadge status={order.status} /></div>
-              <div className="flex justify-between"><span className="text-slate-500">Created by</span><span className="font-medium text-slate-800">{order.createdBy}</span></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Payment</span><PaymentStatusBadge status={order.paymentStatus} /></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Status</span><OrderStatusBadge status={order.status} /></div>
+              <div className="flex justify-between"><span className="text-[#806a5f]">Created by</span><span className="font-medium text-[#3d2b23]">{order.createdBy}</span></div>
               {order.notes && (
-                <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{order.notes}</div>
+                <div className="rounded-lg bg-[#fbf5ee] p-3 text-xs text-[#70584c]">{order.notes}</div>
               )}
             </CardContent>
           </Card>
@@ -410,9 +410,9 @@ export function OrderDetailClient({
               </CardHeader>
               <CardContent className="space-y-1">
                 {movements.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                    <span className="truncate text-slate-700">{m.productName}</span>
-                    <span className={cn("font-semibold tabular-nums", m.quantity < 0 ? "text-rose-600" : "text-amber-700")}>
+                  <div key={m.id} className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-3 py-2 text-sm">
+                    <span className="truncate text-[#5a4339]">{m.productName}</span>
+                    <span className={cn("font-semibold tabular-nums", m.quantity < 0 ? "text-[#992f27]" : "text-[#a83f21]")}>
                       {m.quantity < 0 ? "" : "+"}{m.quantity}
                     </span>
                   </div>
@@ -430,13 +430,13 @@ export function OrderDetailClient({
                 {shifts.map((t) => (
                   <div key={t.id} className="flex items-center justify-between text-sm">
                     <TransactionTypeBadge type={t.type} />
-                    <span className={cn("tabular-nums font-medium", t.moneyIn > 0 ? "text-amber-700" : "text-rose-600")}>
+                    <span className={cn("tabular-nums font-medium", t.moneyIn > 0 ? "text-[#a83f21]" : "text-[#992f27]")}>
                       {t.moneyIn > 0 ? "+" : "-"}{formatCurrency(t.moneyIn > 0 ? t.moneyIn : t.moneyOut)}
                     </span>
                   </div>
                 ))}
                 {shifts.length === 0 && movements.length === 0 && (
-                  <p className="py-2 text-center text-xs text-slate-400">No financial or inventory activity yet</p>
+                  <p className="py-2 text-center text-xs text-[#a3897b]">No financial or inventory activity yet</p>
                 )}
               </CardContent>
             </Card>

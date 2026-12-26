@@ -17,7 +17,7 @@ const ranges = [
 
 export function DashboardRangeSwitch() {
   return (
-    <div className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500 lg:flex">
+    <div className="hidden items-center gap-1.5 rounded-full border border-[#e6cfc0] bg-white px-3 py-1 text-xs text-[#806a5f] lg:flex">
       <Calendar className="h-3.5 w-3.5" />
       Today's overview
     </div>
@@ -54,14 +54,14 @@ export function TrendChartLoader({ businessId }: { businessId: string }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="inline-flex items-center gap-1 rounded-lg bg-[#f7ede3] p-1">
           {ranges.map((r) => (
             <button
               key={r.key}
               onClick={() => setRange(r.key)}
               className={cn(
                 "rounded-md px-3 py-1 text-xs font-medium transition-all",
-                range === r.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                range === r.key ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]"
               )}
             >
               {r.label}
@@ -95,7 +95,7 @@ export function TrendChartLoader({ businessId }: { businessId: string }) {
       <div className="relative">
         {loading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-amber-600 border-t-transparent" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#a83f21] border-t-transparent" />
           </div>
         )}
         <SalesTrendChart data={data.length ? data : [{ label: "No data", sales: 0, orders: 0, profit: 0 }]} />

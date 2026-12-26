@@ -6,7 +6,7 @@ import { loginSchema, parseForm } from "@/lib/validations";
 import { createSession, destroySession, hashPassword, requireAuth } from "@/lib/auth";
 import { ok, fail, handleActionError, type ActionResult } from "@/lib/actions";
 
-export async function loginAction(prevState: any, formData: FormData): Promise<ActionResult> {
+export async function loginAction(prevState: unknown, formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(parseForm(formData));
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Invalid input");
@@ -33,7 +33,8 @@ export async function loginAction(prevState: any, formData: FormData): Promise<A
     businessId: user.businessId,
   });
 
-  return ok({ redirect: "/dashboard" });
+  const dest = user.role === "STAFF" ? "/orders/new" : "/dashboard";
+  return ok({ redirect: dest });
 }
 
 export async function logoutAction() {
@@ -41,7 +42,7 @@ export async function logoutAction() {
   redirect("/login");
 }
 
-export async function registerUserAction(prevState: any, formData: FormData) {
+export async function registerUserAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const data = parseForm(formData);
@@ -53,7 +54,7 @@ export async function registerUserAction(prevState: any, formData: FormData) {
         name: String(data.name),
         email: String(data.email).toLowerCase().trim(),
         passwordHash: hashed,
-        role: (data.role as any) ?? "STAFF",
+        role: (data.role as "OWNER" | "MANAGER" | "STAFF") ?? "STAFF",
       },
     });
     return ok(user);

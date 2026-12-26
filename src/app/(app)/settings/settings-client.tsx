@@ -37,7 +37,7 @@ type LocationData = { id: string; name: string; address: string | null; phone: s
 type AuditData = { id: string; userName: string; action: string; entityType: string | null; details: string | null; createdAt: string };
 
 const roleLabel: Record<string, string> = { OWNER: "Owner", MANAGER: "Manager", STAFF: "Staff" };
-const roleColor: Record<string, string> = { OWNER: "bg-violet-100 text-violet-700", MANAGER: "bg-sky-100 text-sky-700", STAFF: "bg-slate-100 text-slate-600" };
+const roleColor: Record<string, string> = { OWNER: "bg-[#f0c2aa] text-[#7a2f1e]", MANAGER: "bg-[#e5f3df] text-[#205d3a]", STAFF: "bg-[#f7ede3] text-[#70584c]" };
 
 const PAYMENT_METHODS = ["Cash", "Bank Transfer", "Card", "Other"];
 const EXPENSE_CATEGORIES = ["Rent", "Utilities", "Salaries", "Marketing", "Transport", "Packaging", "Maintenance", "Supplies", "Other"];
@@ -65,7 +65,7 @@ export function SettingsClient({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
       <div className="lg:col-span-1">
-        <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-2">
+        <div className="space-y-1 rounded-xl border border-[#e6cfc0] bg-white p-2">
           <SettingTab active={tab === "business"} onClick={() => setTab("business")} icon={<Building2 className="h-4 w-4" />} label="Business Information" />
           <SettingTab active={tab === "team"} onClick={() => setTab("team")} icon={<Users className="h-4 w-4" />} label="Team & Roles" />
           <SettingTab active={tab === "categories"} onClick={() => setTab("categories")} icon={<FolderTree className="h-4 w-4" />} label="Product Categories" />
@@ -212,10 +212,10 @@ function SettingTab({ active, onClick, icon, label }: { active: boolean; onClick
       onClick={onClick}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-        active ? "bg-amber-50 text-amber-800" : "text-slate-600 hover:bg-slate-50"
+        active ? "bg-[#fbe7d8] text-[#772b18]" : "text-[#70584c] hover:bg-[#fbf5ee]"
       )}
     >
-      <span className={active ? "text-amber-700" : "text-slate-400"}>{icon}</span>
+      <span className={active ? "text-[#a83f21]" : "text-[#a3897b]"}>{icon}</span>
       {label}
     </button>
   );
@@ -266,13 +266,13 @@ function BusinessSettings({ business, setBusy, busy }: { business: BusinessData;
               <Input id="b-instagram" name="instagram" defaultValue={business.instagram ?? ""} placeholder="@yourhandle" />
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <p className="text-xs text-slate-500">Current branding</p>
+          <div className="rounded-xl bg-[#fbf5ee] p-4">
+            <p className="text-xs text-[#806a5f]">Current branding</p>
             <div className="mt-2 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-lg">🧊</div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl   text-lg">iced.</div>
               <div>
-                <p className="text-sm font-bold text-slate-800">{business.name}</p>
-                <p className="text-xs text-slate-500">{business.instagram ? `Instagram: ${business.instagram}` : business.tagline || "Your business. One connected dashboard."}</p>
+                <p className="text-sm font-bold text-[#3d2b23]">{business.name}</p>
+                <p className="text-xs text-[#806a5f]">{business.instagram ? `Instagram: ${business.instagram}` : business.tagline || "Your business. One connected dashboard."}</p>
               </div>
             </div>
           </div>
@@ -313,12 +313,12 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
               <TableRow key={u.id}>
                 <TableCell>
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-amber-700 text-[10px] font-bold text-white">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full   text-[10px] font-bold text-white">
                       {initials(u.name)}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-slate-800">{u.name}</p>
-                      <p className="text-xs text-slate-400">{u.email}</p>
+                      <p className="text-sm font-medium text-[#3d2b23]">{u.name}</p>
+                      <p className="text-xs text-[#a3897b]">{u.email}</p>
                     </div>
                   </div>
                 </TableCell>
@@ -331,7 +331,7 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
                 <TableCell>
                   <Badge variant={u.active ? "success" : "neutral"}>{u.active ? "Active" : "Inactive"}</Badge>
                 </TableCell>
-                <TableCell className="text-xs text-slate-500">{formatDateTime(u.createdAt)}</TableCell>
+                <TableCell className="text-xs text-[#806a5f]">{formatDateTime(u.createdAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -356,12 +356,12 @@ function CategoriesSettings({ categories, onAdd }: { categories: CategoryData[];
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {categories.length === 0 && <p className="py-6 text-center text-sm text-slate-400">No categories yet</p>}
+          {categories.length === 0 && <p className="py-6 text-center text-sm text-[#a3897b]">No categories yet</p>}
           {categories.map((c) => (
-            <div key={c.id} className="flex items-center justify-between rounded-lg border border-slate-100 p-3">
+            <div key={c.id} className="flex items-center justify-between rounded-lg border border-[#f7ede3] p-3">
               <div>
-                <p className="text-sm font-medium text-slate-800">{c.name}</p>
-                <p className="text-xs text-slate-400">{c.description ?? ""} · {c.productCount} products</p>
+                <p className="text-sm font-medium text-[#3d2b23]">{c.name}</p>
+                <p className="text-xs text-[#a3897b]">{c.description ?? ""} · {c.productCount} products</p>
               </div>
               <button
                 onClick={async () => {
@@ -371,7 +371,7 @@ function CategoriesSettings({ categories, onAdd }: { categories: CategoryData[];
                     router.refresh();
                   } else toast.error(res.error);
                 }}
-                className="rounded-md p-1.5 text-slate-300 hover:bg-rose-50 hover:text-rose-500"
+                className="rounded-md p-1.5 text-[#dcc3b2] hover:bg-[#fde8e3] hover:text-[#992f27]"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -398,16 +398,16 @@ function LocationsSettings({ locations, onAdd }: { locations: LocationData[]; on
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {locations.length === 0 && <p className="py-6 text-center text-sm text-slate-400">No locations yet</p>}
+          {locations.length === 0 && <p className="py-6 text-center text-sm text-[#a3897b]">No locations yet</p>}
           {locations.map((loc) => (
-            <div key={loc.id} className="flex items-center justify-between rounded-lg border border-slate-100 p-3">
+            <div key={loc.id} className="flex items-center justify-between rounded-lg border border-[#f7ede3] p-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
-                  <MapPin className="h-4 w-4 text-amber-700" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fbe7d8]">
+                  <MapPin className="h-4 w-4 text-[#a83f21]" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-800">{loc.name}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-sm font-medium text-[#3d2b23]">{loc.name}</p>
+                  <p className="text-xs text-[#a3897b]">
                     {loc.address ?? "No address"} {loc.phone ? `· ${loc.phone}` : ""}
                   </p>
                 </div>
@@ -423,7 +423,7 @@ function LocationsSettings({ locations, onAdd }: { locations: LocationData[]; on
                         router.refresh();
                       } else toast.error(res.error);
                     }}
-                    className="rounded-md p-1.5 text-slate-300 hover:bg-rose-50 hover:text-rose-500"
+                    className="rounded-md p-1.5 text-[#dcc3b2] hover:bg-[#fde8e3] hover:text-[#992f27]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -480,15 +480,15 @@ function PreferencesSettings() {
               max="10"
               value={cardFee}
               onChange={(e) => setCardFee(Number(e.target.value))}
-              className="h-9 w-24 rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none"
+              className="h-9 w-24 rounded-lg border border-[#e6cfc0] px-3 text-sm focus:border-[#a83f21] focus:outline-none"
             />
-            <span className="text-sm text-slate-500">%</span>
+            <span className="text-sm text-[#806a5f]">%</span>
             <Button size="sm" onClick={saveCardFee} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Save
             </Button>
           </div>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-[#a3897b]">
             This fee is calculated on the subtotal and added to the total when payment method is Card.
           </p>
         </CardContent>
@@ -524,17 +524,17 @@ function PreferencesSettings() {
           <CardTitle>Inventory Notifications</CardTitle>
           <CardDescription>Alerts fire automatically when stock crosses configured reorder levels.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-slate-600">
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
+        <CardContent className="space-y-2 text-sm text-[#70584c]">
+          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
             <span>Low stock alerts</span><Badge variant="success">Enabled</Badge>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
+          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
             <span>Out of stock alerts</span><Badge variant="success">Enabled</Badge>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
+          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
             <span>Unpaid order reminders</span><Badge variant="success">Enabled</Badge>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
+          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
             <span>Large expense alerts (&ge; 50,000)</span><Badge variant="success">Enabled</Badge>
           </div>
         </CardContent>
@@ -624,16 +624,16 @@ function AuditSettings({ audit }: { audit: AuditData[] }) {
           </TableHeader>
           <TableBody>
             {audit.length === 0 && (
-              <TableRow><TableCell colSpan={4} className="py-10 text-center text-slate-400">No activity recorded yet</TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} className="py-10 text-center text-[#a3897b]">No activity recorded yet</TableCell></TableRow>
             )}
             {audit.map((a) => (
               <TableRow key={a.id}>
-                <TableCell className="text-sm font-medium text-slate-700">{a.userName}</TableCell>
+                <TableCell className="text-sm font-medium text-[#5a4339]">{a.userName}</TableCell>
                 <TableCell>
                   <Badge variant="secondary">{a.action}</Badge>
                 </TableCell>
-                <TableCell className="max-w-[22rem] truncate text-xs text-slate-500">{a.details ?? "—"}</TableCell>
-                <TableCell className="text-right text-xs text-slate-500">{formatDateTime(a.createdAt)}</TableCell>
+                <TableCell className="max-w-[22rem] truncate text-xs text-[#806a5f]">{a.details ?? "—"}</TableCell>
+                <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(a.createdAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

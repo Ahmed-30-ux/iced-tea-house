@@ -4,11 +4,17 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { CounterHeader } from "@/components/layout/counter-header";
+import { OfflineBanner } from "@/components/offline/offline-banner";
+import { SwRegister } from "@/components/offline/sw-register";
+import { SyncBoot } from "@/components/offline/sync-boot";
 import type { SessionUser } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
-export function AppShell({ children, session, businessName }: { children: React.ReactNode; session: SessionUser; businessName: string }) {
+export function AppShell({ children, session }: { children: React.ReactNode; session: SessionUser; businessName: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const isStaff = session.role === "STAFF";
 
   useEffect(() => {
     const toggle = () => setSidebarOpen((o) => !o);
@@ -16,24 +22,42 @@ export function AppShell({ children, session, businessName }: { children: React.
     return () => document.removeEventListener("ith:toggle-sidebar", toggle);
   }, []);
 
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
+  const isPos = pathname === "/orders/new";
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa]">
-      <Sidebar
-        session={session}
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        businessName={businessName}
-      />
-      <div className="flex min-h-screen flex-col lg:pl-[15.5rem]">
-        <Topbar session={session} />
-        <main className="flex-1 pb-20 lg:pb-8">
-          <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">{children}</div>
-        </main>
-      </div>
+    <div className="min-h-screen bg-[#faf5ed]">
+      {isStaff ? (
+        <div className="flex min-h-screen flex-col">
+          <CounterHeader session={session} />
+          <main className={cn("flex-1", isPos ? "pb-6" : "pb-10")}>
+            <div className="mx-auto max-w-[1680px] px-4 py-4">
+              <SwRegister />
+              <SyncBoot />
+              <OfflineBanner />
+              {children}
+            </div>
+          </main>
+        </div>
+      ) : (
+        <>
+          <Sidebar
+            session={session}
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
+          />
+          <div className="flex min-h-screen flex-col lg:pl-[196px]">
+            <Topbar session={session} />
+            <main className={cn("flex-1", isPos ? "pb-6" : "pb-10")}>
+              <div className={cn("px-4 py-4 lg:px-5", isPos ? "max-w-[1600px]" : "max-w-[1440px]")}>
+                <SwRegister />
+                <SyncBoot />
+                <OfflineBanner />
+                {children}
+              </div>
+            </main>
+          </div>
+        </>
+      )}
     </div>
   );
 }

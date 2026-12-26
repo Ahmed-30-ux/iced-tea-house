@@ -45,7 +45,11 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
     const parsed = createOrderSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid order");
 
-    const order = await createOrder({ session, ...parsed.data });
+    const requestedStatus = parsed.data.status;
+    const order = await createOrder({ session, ...parsed.data, status: "PENDING" });
+    if (requestedStatus === "COMPLETED") {
+      await completeOrder({ session, orderId: order.id });
+    }
     return ok(order);
   } catch (e) {
     return handleActionError(e);

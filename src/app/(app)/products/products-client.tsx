@@ -178,14 +178,14 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                 return (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <Link href={`/products/${p.id}`} className="font-medium text-slate-800 hover:text-amber-800 hover:underline">
+                      <Link href={`/products/${p.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
                         {p.name}
                       </Link>
-                      <p className="text-xs text-slate-400">{p.sku ?? ""}</p>
+                      <p className="text-xs text-[#a3897b]">{p.sku ?? ""}</p>
                     </TableCell>
-                    <TableCell className="text-slate-600">{p.category}</TableCell>
+                    <TableCell className="text-[#70584c]">{p.category}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(p.sellingPrice)}</TableCell>
-                    <TableCell className="text-right text-slate-600 tabular-nums">{formatCurrency(p.costPrice)}</TableCell>
+                    <TableCell className="text-right text-[#70584c] tabular-nums">{formatCurrency(p.costPrice)}</TableCell>
                     <TableCell className="text-right">
                       <Badge variant={margin >= 50 ? "success" : margin >= 30 ? "secondary" : "warning"}>
                         {margin}%
@@ -200,7 +200,7 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={p.status === "ACTIVE" ? "success" : "neutral"}>{p.status.toLowerCase()}</Badge>
-                        <button onClick={() => openEdit(p)} className="text-xs text-slate-400 hover:text-amber-700">Edit</button>
+                        <button onClick={() => openEdit(p)} className="text-xs text-[#a3897b] hover:text-[#a83f21]">Edit</button>
                       </div>
                     </TableCell>
                   </TableRow>

@@ -70,16 +70,16 @@ export function CustomersClient({ initialCustomers }: { initialCustomers: Row[] 
               {filtered.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>
-                    <Link href={`/customers/${c.id}`} className="font-medium text-slate-800 hover:text-amber-800 hover:underline">
+                    <Link href={`/customers/${c.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
                       {c.name}
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm text-slate-600">{c.phone ?? "—"}</div>
-                    {c.email && <div className="text-xs text-slate-400">{c.email}</div>}
+                    <div className="text-sm text-[#70584c]">{c.phone ?? "—"}</div>
+                    {c.email && <div className="text-xs text-[#a3897b]">{c.email}</div>}
                   </TableCell>
                   <TableCell className="text-center tabular-nums">{c.orderCount}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums text-slate-800">{formatCurrency(c.totalSpent)}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums text-[#3d2b23]">{formatCurrency(c.totalSpent)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

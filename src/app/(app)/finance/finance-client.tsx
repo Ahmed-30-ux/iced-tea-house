@@ -74,7 +74,7 @@ export function FinanceClient({
 
   return (
     <div>
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="mb-4 rounded-xl border border-[#e6cfc0] bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-36">
             <option value="ALL">All types</option>
@@ -96,19 +96,19 @@ export function FinanceClient({
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none"
+            className="h-9 rounded-lg border border-[#e6cfc0] px-3 text-sm focus:border-[#a83f21] focus:outline-none"
           />
-          <span className="text-slate-400">→</span>
+          <span className="text-[#a3897b]">→</span>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none"
+            className="h-9 rounded-lg border border-[#e6cfc0] px-3 text-sm focus:border-[#a83f21] focus:outline-none"
           />
           <div className="ml-auto flex items-center gap-4">
             <div className="text-right">
-              <p className="text-xs text-amber-700">+{formatCurrency(cashIn)}</p>
-              <p className="text-xs text-rose-600">-{formatCurrency(cashOut)}</p>
+              <p className="text-xs text-[#a83f21]">+{formatCurrency(cashIn)}</p>
+              <p className="text-xs text-[#992f27]">-{formatCurrency(cashOut)}</p>
             </div>
             <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting}>
               {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
@@ -134,27 +134,27 @@ export function FinanceClient({
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="py-12 text-center text-slate-400">No transactions match your filters</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="py-12 text-center text-[#a3897b]">No transactions match your filters</TableCell></TableRow>
               )}
               {/* Show descending (newest first) */}
               {[...filtered].reverse().map((t) => (
                 <TableRow key={t.id}>
-                  <TableCell className="whitespace-nowrap text-xs text-slate-500">{formatDateTime(t.date)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs text-[#806a5f]">{formatDateTime(t.date)}</TableCell>
                   <TableCell><TransactionTypeBadge type={t.type} /></TableCell>
                   <TableCell>
                     <div className="max-w-[20rem]">
-                      <p className="truncate text-slate-700">{t.description}</p>
-                      {t.category && <p className="text-[10px] text-slate-400">{t.category}</p>}
+                      <p className="truncate text-[#5a4339]">{t.description}</p>
+                      {t.category && <p className="text-[10px] text-[#a3897b]">{t.category}</p>}
                     </div>
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500">{t.paymentMethod ? t.paymentMethod.split("_").join(" ").toLowerCase() : "—"}</TableCell>
-                  <TableCell className={cn("text-right tabular-nums font-medium", t.moneyIn > 0 ? "text-amber-700" : "text-slate-400")}>
+                  <TableCell className="text-xs text-[#806a5f]">{t.paymentMethod ? t.paymentMethod.split("_").join(" ").toLowerCase() : "—"}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums font-medium", t.moneyIn > 0 ? "text-[#a83f21]" : "text-[#a3897b]")}>
                     {t.moneyIn > 0 ? `+${formatCurrency(t.moneyIn)}` : "—"}
                   </TableCell>
-                  <TableCell className={cn("text-right tabular-nums font-medium", t.moneyOut > 0 ? "text-rose-600" : "text-slate-400")}>
+                  <TableCell className={cn("text-right tabular-nums font-medium", t.moneyOut > 0 ? "text-[#992f27]" : "text-[#a3897b]")}>
                     {t.moneyOut > 0 ? `-${formatCurrency(t.moneyOut)}` : "—"}
                   </TableCell>
-                  <TableCell className={cn("text-right tabular-nums font-semibold", t.balance < 0 ? "text-rose-600" : "text-slate-800")}>
+                  <TableCell className={cn("text-right tabular-nums font-semibold", t.balance < 0 ? "text-[#992f27]" : "text-[#3d2b23]")}>
                     {formatCurrency(t.balance)}
                   </TableCell>
                 </TableRow>

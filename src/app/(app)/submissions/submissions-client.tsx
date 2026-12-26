@@ -50,7 +50,7 @@ export function SubmissionsClient({ initialSubmissions }: { initialSubmissions: 
     <div>
       <div className="mb-4 flex items-center gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#a3897b]" />
           <Input
             placeholder="Search by name, role, contact..."
             value={query}
@@ -62,7 +62,7 @@ export function SubmissionsClient({ initialSubmissions }: { initialSubmissions: 
 
       <Card>
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-16 text-[#a3897b]">
             <FileText className="mb-3 h-10 w-10" />
             <p className="text-sm font-medium">No submissions yet</p>
             <p className="text-xs">Submissions will appear here when the questionnaire is filled out.</p>
@@ -85,13 +85,13 @@ export function SubmissionsClient({ initialSubmissions }: { initialSubmissions: 
                   (k) => !k.startsWith("_") && s.data[k] !== "" && s.data[k] !== null
                 ).length;
                 return (
-                  <TableRow key={s.id} className="cursor-pointer hover:bg-stone-50" onClick={() => router.push(`/submissions/${encodeURIComponent(s.id)}`)}>
-                    <TableCell className="text-sm text-slate-500">{formatDate(s.submitted)}</TableCell>
-                    <TableCell className="font-medium text-slate-900">{s.name}</TableCell>
-                    <TableCell className="text-sm text-slate-600">{s.role}</TableCell>
-                    <TableCell className="text-sm text-slate-500">{s.contact}</TableCell>
+                  <TableRow key={s.id} className="cursor-pointer hover:bg-[#fbf5ee]" onClick={() => router.push(`/submissions/${encodeURIComponent(s.id)}`)}>
+                    <TableCell className="text-sm text-[#806a5f]">{formatDate(s.submitted)}</TableCell>
+                    <TableCell className="font-medium text-[#31211a]">{s.name}</TableCell>
+                    <TableCell className="text-sm text-[#70584c]">{s.role}</TableCell>
+                    <TableCell className="text-sm text-[#806a5f]">{s.contact}</TableCell>
                     <TableCell>
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                      <span className="inline-flex items-center rounded-full bg-[#fbe7d8] px-2 py-0.5 text-xs font-medium text-[#a83f21]">
                         {answerCount} answers
                       </span>
                     </TableCell>

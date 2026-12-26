@@ -1,72 +1,92 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Minus, Trash2, ShoppingCart, ArrowLeft, CheckCircle2, Save, MessageSquare, Utensils, Package, Truck, Gift, UserPlus } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  Lock,
+  MessageSquare,
+  Minus,
+  Plus,
+  Search,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Combobox } from "@/components/ui/combobox";
 import { createOrderAction } from "@/actions/orders";
-import { createCustomerAction } from "@/actions/customers";
-import { SearchInput } from "@/components/ui/shared";
 
-type Product = { id: string; name: string; sellingPrice: number; costPrice: number; currentStock: number; categoryId: string | null; imageUrl: string | null };
-type Category = { id: string; name: string };
-type Customer = { id: string; name: string };
-
-type CartItem = {
-  productId: string;
+type Product = {
+  id: string;
   name: string;
-  quantity: number;
-  unitPrice: number;
+  sellingPrice: number;
   costPrice: number;
-  instructions: string;
+  currentStock: number;
+  categoryId: string | null;
+  imageUrl: string | null;
+  soldOut: boolean;
 };
+type Category = { id: string; name: string };
+type CartItem = { productId: string; name: string; quantity: number; unitPrice: number; costPrice: number; instructions: string };
 
-const ORDER_TYPES = [
-  { value: "DINE_IN", label: "Dine-in", icon: Utensils },
-  { value: "TAKEAWAY", label: "Takeaway", icon: Package },
-  { value: "DELIVERY", label: "Delivery", icon: Truck },
+const payments = [
+  { v: "CASH", label: "Cash", Icon: Banknote },
+  { v: "CARD", label: "Card", Icon: CreditCard },
+  { v: "BANK_TRANSFER", label: "Transfer", Icon: ArrowLeftRight },
+  { v: "OTHER", label: "Wallet", Icon: Wallet },
 ];
 
-const ORDER_SOURCES = [
-  { value: "WALK_IN", label: "Walk-in" },
-  { value: "PHONE", label: "Phone" },
-  { value: "FOODPANDA", label: "Foodpanda" },
-  { value: "UBER_EATS", label: "Uber Eats" },
-  { value: "WEBSITE", label: "Website" },
-  { value: "OTHER", label: "Other" },
-];
+const escapeHtml = (v: string) => v.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c] ?? c);
 
 export function NewOrderClient({
   products,
   categories,
-  customers,
+  canAuthorize,
+  drinksSoldToday,
+  staffName,
 }: {
   products: Product[];
   categories: Category[];
-  customers: Customer[];
+  canAuthorize: boolean;
+  drinksSoldToday: number;
+  staffName: string;
 }) {
   const router = useRouter();
+  const [online, setOnline] = useState(true);
   const [selectedCat, setSelectedCat] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [customerId, setCustomerId] = useState<string | null>(null);
-  const [customerList, setCustomerList] = useState<Customer[]>(customers);
-  const [showNewCustomer, setShowNewCustomer] = useState(false);
-  const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", email: "" });
-  const [savingCustomer, setSavingCustomer] = useState(false);
-  const [customerError, setCustomerError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [discount, setDiscount] = useState(0);
-  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("amount");
+  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("percent");
   const [submitting, setSubmitting] = useState(false);
-  const [orderType, setOrderType] = useState("DINE_IN");
   const [isComplimentary, setIsComplimentary] = useState(false);
-  const [orderSource, setOrderSource] = useState("WALK_IN");
   const [editingInstructions, setEditingInstructions] = useState<string | null>(null);
+  const [cupName, setCupName] = useState("");
+  const [cupError, setCupError] = useState("");
+  const [cashReceived, setCashReceived] = useState<number>(0);
+  const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
+  const [adjustmentOpen, setAdjustmentOpen] = useState(false);
+  const [adjustPercent, setAdjustPercent] = useState(25);
+  const [adjustReason, setAdjustReason] = useState("");
+  const [discountPending, setDiscountPending] = useState(false);
+  const [approvedBy, setApprovedBy] = useState<string | null>(null);
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
 
   const filtered = products.filter((p) => {
     const matchesCat = selectedCat === "all" || p.categoryId === selectedCat;
@@ -75,62 +95,132 @@ export function NewOrderClient({
   });
 
   const addToCart = (p: Product) => {
+    if (p.soldOut) {
+      toast.error("Sold out. Ask the owner to restore it.");
+      return;
+    }
+    setRemoved(null);
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === p.id);
-      if (existing) {
-        if (existing.quantity >= p.currentStock && p.currentStock > 0) {
-          toast.warning(`Only ${p.currentStock} in stock`);
-          return prev;
-        }
-        return prev.map((i) =>
-          i.productId === p.id ? { ...i, quantity: i.quantity + 1 } : i
-        );
-      }
+      if (existing) return prev.map((i) => (i.productId === p.id ? { ...i, quantity: i.quantity + 1 } : i));
       return [...prev, { productId: p.id, name: p.name, quantity: 1, unitPrice: p.sellingPrice, costPrice: p.costPrice, instructions: "" }];
     });
   };
 
   const updateQty = (productId: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + delta } : i))
-        .filter((i) => i.quantity > 0)
-    );
+    setRemoved(null);
+    if (delta < 0) {
+      const idx = cart.findIndex((i) => i.productId === productId);
+      if (idx >= 0 && cart[idx].quantity === 1) {
+        setRemoved({ item: cart[idx], index: idx });
+        setCart((prev) => prev.filter((i) => i.productId !== productId));
+        return;
+      }
+    }
+    setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + delta } : i)).filter((i) => i.quantity > 0));
   };
 
-  const updateInstructions = (productId: string, instructions: string) => {
-    setCart((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, instructions } : i))
-    );
-  };
-
+  const updateInstructions = (productId: string, instructions: string) => setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, instructions } : i)));
   const removeFromCart = (productId: string) => {
+    const idx = cart.findIndex((i) => i.productId === productId);
+    if (idx >= 0) setRemoved({ item: cart[idx], index: idx });
     setCart((prev) => prev.filter((i) => i.productId !== productId));
+  };
+  const undoRemove = () => {
+    if (!removed) return;
+    setCart((prev) => {
+      const next = [...prev];
+      next.splice(Math.min(removed.index, next.length), 0, removed.item);
+      return next;
+    });
+    setRemoved(null);
+  };
+  const clearCart = () => {
+    if (!cart.length) return;
+    if (!window.confirm("Clear all items in this order?")) return;
+    setCart([]);
+    setRemoved(null);
   };
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const cardFee = paymentMethod === "CARD" && !isComplimentary ? Math.round(subtotal * 0.025 * 100) / 100 : 0;
-  const discountAmount = discountMode === "percent"
-    ? Math.min(subtotal, Math.round((subtotal * Math.max(0, Math.min(100, discount)) / 100) * 100) / 100)
-    : Math.max(0, Math.min(subtotal, discount));
+  const discountAmount = isComplimentary
+    ? subtotal
+    : discountMode === "percent"
+      ? Math.min(subtotal, Math.round((subtotal * Math.max(0, Math.min(100, discount)) / 100) * 100) / 100)
+      : Math.max(0, Math.min(subtotal, discount));
   const total = isComplimentary ? 0 : Math.max(0, subtotal - discountAmount + cardFee);
+  const change = paymentMethod === "CASH" && !isComplimentary ? Math.max(0, cashReceived - total) : 0;
+  const shortfall = paymentMethod === "CASH" && !isComplimentary && cashReceived > 0 && cashReceived < total;
+  const totalUnits = cart.reduce((s, i) => s + i.quantity, 0);
+  const canSave = !submitting && !discountPending && cart.length > 0 && !shortfall;
 
-  const submit = async (complete: boolean) => {
-    if (!cart.length) {
-      toast.error("Add at least one item to the order");
+  const togglePreset = (pct: number) => {
+    if (discountMode === "percent" && discount === pct) {
+      setDiscount(0);
+      setApprovedBy(null);
+    } else {
+      setDiscountMode("percent");
+      setDiscount(pct);
+      setApprovedBy(null);
+    }
+    setDiscountPending(false);
+  };
+
+  const applyAdjustment = () => {
+    setAdjustPercent(25);
+    setAdjustReason("");
+    setAdjustmentOpen(true);
+  };
+
+  const sendAdjustment = () => {
+    const pct = Number(adjustPercent);
+    if (!Number.isFinite(pct) || pct <= 20 || pct >= 100) {
+      toast.error("Enter a percentage above 20 and below 100");
       return;
     }
+    if (!adjustReason.trim()) {
+      toast.error("A reason is required");
+      return;
+    }
+    if (canAuthorize) {
+      setDiscountMode("percent");
+      setDiscount(pct);
+      setApprovedBy(staffName);
+      setDiscountPending(false);
+      setAdjustmentOpen(false);
+      toast.success(`Discount ${pct}% approved by ${staffName}`);
+    } else {
+      setDiscountPending(true);
+      setAdjustmentOpen(false);
+      toast.message("Adjustment request sent", { description: "Waiting for owner approval. Save is blocked until approved." });
+    }
+  };
+
+  const submit = async (complete: boolean) => {
+    if (!cart.length) { toast.error("Add at least one item to the order"); return; }
+    if (submitLock.current) return;
+    const name = cupName.trim();
+    if (!name) { setCupError("Enter a name for the cup"); return; }
+    if (name.length > 40 || !/^[\p{L}\p{N}\s'._-]+$/u.test(name)) { setCupError("Use a short printable name"); return; }
+    if (discount > 20 && !approvedBy) { toast.error("Above 20% discount requires approval"); return; }
+    if (shortfall && complete) { toast.error("Cash received is less than total"); return; }
+    submitLock.current = true;
     setSubmitting(true);
     const form = new FormData();
-    if (customerId) form.append("customerId", customerId);
     form.append("discount", String(discountAmount));
-    form.append("paymentMethod", paymentMethod);
+    form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
     form.append("amountPaid", isComplimentary ? "0" : complete ? String(total) : "0");
     form.append("paymentStatus", isComplimentary ? "PAID" : complete ? "PAID" : "UNPAID");
     form.append("status", isComplimentary ? "COMPLETED" : complete ? "COMPLETED" : "PENDING");
-    form.append("orderType", orderType);
+    form.append("orderType", "DINE_IN");
     form.append("isComplimentary", String(isComplimentary));
-    form.append("source", orderSource);
+    form.append("source", "WALK_IN");
+    const notes = [
+      "Cup: " + name,
+      approvedBy ? `Discount ${discount}% approved by ${approvedBy}` : null,
+    ].filter(Boolean).join(" | ");
+    form.append("notes", notes);
     for (const item of cart) {
       form.append("itemName", item.name);
       form.append("itemQty", String(item.quantity));
@@ -139,414 +229,397 @@ export function NewOrderClient({
       form.append("itemProductId", item.productId);
       form.append("itemInstructions", item.instructions);
     }
-
     const res = await createOrderAction(null, form);
     setSubmitting(false);
+    submitLock.current = false;
     if (res.ok) {
-      const label = isComplimentary ? "PR/Complimentary order recorded" : complete ? "Order completed — inventory & revenue updated" : "Order saved as pending";
-      toast.success(label);
-      router.push(`/orders/${res.data.id}`);
+      const order = res.data as { id: string; orderNumber?: string; amountPaid?: number };
+      if (complete) {
+        printOrder({
+          orderNumber: String(order.orderNumber ?? ""),
+          dateTime: new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" }),
+          cashier: staffName,
+          cupName: name,
+          cart,
+          subtotal,
+          discountAmount,
+          cardFee,
+          total,
+          paymentMethod,
+          change,
+          isComplimentary,
+        });
+      }
+      toast.success(isComplimentary ? "Complimentary order recorded" : complete ? "Sale saved. Ready to print." : "Order saved as pending");
+      setCart([]);
+      setRemoved(null);
+      setCupName("");
+      setCupError("");
+      setDiscount(0);
+      setApprovedBy(null);
+      setCashReceived(0);
+      setIsComplimentary(false);
+      router.push("/orders/" + order.id);
       router.refresh();
     } else {
-      toast.error(res.error);
-    }
-  };
-
-  const customerOptions = customerList.map((c) => ({ value: c.id, label: c.name }));
-
-  const saveNewCustomer = async () => {
-    const name = newCustomer.name.trim();
-    if (!name) {
-      setCustomerError("Customer name is required");
-      return;
-    }
-    setSavingCustomer(true);
-    setCustomerError(null);
-    const form = new FormData();
-    form.append("name", name);
-    if (newCustomer.phone.trim()) form.append("phone", newCustomer.phone.trim());
-    if (newCustomer.email.trim()) form.append("email", newCustomer.email.trim());
-    const res = await createCustomerAction(null, form);
-    setSavingCustomer(false);
-    if (res.ok) {
-      const created = res.data as { id: string; name: string };
-      setCustomerList((prev) => [...prev, { id: created.id, name: created.name }]);
-      setCustomerId(created.id);
-      setNewCustomer({ name: "", phone: "", email: "" });
-      setShowNewCustomer(false);
-      toast.success(`${created.name} added as a customer`);
-    } else {
-      setCustomerError(res.error);
+      toast.error("Not saved. Check storage and retry. " + (res.error ?? ""));
     }
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-7rem)] flex-col lg:flex-row lg:gap-6">
-      {/* Product picker */}
-      <div className="flex-1">
-        <div className="mb-4 flex items-center justify-between">
-          <Link href="/orders" className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Link>
-          <h1 className="text-lg font-bold text-slate-900">New Order</h1>
-          <div className="w-24" />
-        </div>
-
-        {/* Order type selector */}
-        <div className="mb-4 flex gap-2">
-          {ORDER_TYPES.map((ot) => {
-            const Icon = ot.icon;
-            return (
-              <button
-                key={ot.value}
-                onClick={() => setOrderType(ot.value)}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-all",
-                  orderType === ot.value
-                    ? "border-amber-600 bg-amber-50 text-amber-800"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {ot.label}
-              </button>
-            );
-          })}
-          <div className="ml-auto">
-            <button
-              onClick={() => setIsComplimentary(!isComplimentary)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-all",
-                isComplimentary
-                  ? "border-purple-600 bg-purple-50 text-purple-800"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-purple-300"
-              )}
-            >
-              <Gift className="h-3.5 w-3.5" />
-              {isComplimentary ? "PR Order" : "PR / Comp"}
-            </button>
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <section className="min-w-0 flex-1">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.034em] text-[#31211a]">New order</h1>
+          <div className="flex items-center gap-2 text-xs text-[#70584c]">
+            <span>Drinks sold today <strong className="tabular-nums text-[#31211a]">{drinksSoldToday}</strong></span>
+            {!online && (
+              <span className="rounded-full border border-[#f0c2aa] bg-[#fde8e3] px-2.5 py-1 font-medium text-[#992f27]">This device · Offline</span>
+            )}
           </div>
         </div>
 
-        <div className="mb-4">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search products..." />
-        </div>
-
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          <CategoryChip active={selectedCat === "all"} onClick={() => setSelectedCat("all")}>
-            All
-          </CategoryChip>
-          {categories.map((c) => (
-            <CategoryChip key={c.id} active={selectedCat === c.id} onClick={() => setSelectedCat(c.id)}>
-              {c.name}
-            </CategoryChip>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => addToCart(p)}
-              disabled={p.currentStock <= 0}
-              className={cn(
-                "group rounded-xl border border-slate-200 bg-white p-3 text-left transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md",
-                p.currentStock <= 0 && "cursor-not-allowed opacity-50"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                {p.imageUrl ? (
-                  <img src={p.imageUrl} alt={p.name} className="h-10 w-10 rounded-lg object-cover" />
-                ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-amber-600/10 to-amber-600/10 text-lg">
-                    🧋
-                  </div>
-                )}
-                <Plus className="h-4 w-4 text-amber-700 opacity-0 transition-opacity group-hover:opacity-100" />
-              </div>
-              <p className="mt-2 line-clamp-2 min-h-[2rem] text-[13px] font-medium leading-snug text-slate-800">{p.name}</p>
-              <p className="mt-1 text-sm font-bold tabular-nums text-slate-900">{formatCurrency(p.sellingPrice)}</p>
-              <p className={cn("text-[11px]", p.currentStock <= 0 ? "text-rose-500" : p.currentStock <= 5 ? "text-amber-600" : "text-slate-400")}>
-                {p.currentStock <= 0 ? "Out of stock" : `${p.currentStock} in stock`}
-              </p>
+        <div className="mb-2 flex h-10 items-center gap-2 rounded-[8px] border border-[#d8b7a3] bg-[#fffbf7] px-3 focus-within:border-[#a83f21]">
+          <Search className="h-4 w-4 shrink-0 text-[#806a5f]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search drinks..."
+            className="h-full min-w-0 flex-1 bg-transparent text-sm text-[#31211a] placeholder:text-[#806a5f] focus:outline-none"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="rounded p-0.5 text-[#806a5f] hover:bg-[#fbe7d8]">
+              <X className="h-3.5 w-3.5" />
             </button>
-          ))}
-          {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center text-sm text-slate-400">No products found</div>
           )}
         </div>
-      </div>
 
-      {/* Cart / checkout */}
-      <div className="mt-6 w-full lg:mt-0 lg:w-96 lg:shrink-0">
-        <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <ShoppingCart className="h-4 w-4 text-amber-700" />
-              Order <span className="text-xs font-normal text-slate-400">({cart.reduce((s, i) => s + i.quantity, 0)} items)</span>
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          <CategoryChip active={selectedCat === "all"} onClick={() => setSelectedCat("all")}>All</CategoryChip>
+          {categories.map((c) => (
+            <CategoryChip key={c.id} active={selectedCat === c.id} onClick={() => setSelectedCat(c.id)}>{c.name}</CategoryChip>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {filtered.map((p) => (
+            <div key={p.id} className="overflow-hidden rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] transition-all hover:border-[#c45a3a]">
+              <div className="relative h-[148px] w-full overflow-hidden bg-[#fbe7d8]">
+                {p.imageUrl ? (
+                  <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-[#fbe7d8]">
+                    <span className="text-3xl font-bold tracking-[-0.06em] text-[#a83f21]">iced.</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6a5a]">TEA HOUSE</span>
+                  </div>
+                )}
+                {p.soldOut && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#31211a]/55">
+                    <span className="rounded-md bg-[#fffbf7] px-3 py-1 text-xs font-bold text-[#992f27]">Sold out</span>
+                  </div>
+                )}
+              </div>
+              <div className="p-[10px]">
+                <p className="line-clamp-2 min-h-[42px] text-[16px] font-semibold leading-[21px] text-[#31211a]">{p.name}</p>
+                <button
+                  type="button"
+                  disabled={p.soldOut}
+                  onClick={() => addToCart(p)}
+                  className={cn(
+                    "mt-auto flex min-h-[48px] w-full items-center justify-between rounded-[8px] bg-[#fbe7d8] px-3 text-[15px] font-semibold text-[#31211a] transition-colors",
+                    p.soldOut ? "cursor-not-allowed opacity-60" : "hover:bg-[#f0c2aa]"
+                  )}
+                >
+                  <span className="text-xs font-medium text-[#70584c]">{p.soldOut ? "Sold out" : "Regular"}</span>
+                  <span className="tabular-nums">{formatCurrency(p.sellingPrice)}</span>
+                </button>
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && <div className="col-span-full py-12 text-center text-sm text-[#806a5f]">No drinks found</div>}
+        </div>
+      </section>
+
+      <aside className="w-full shrink-0 lg:w-[420px] xl:w-[440px]">
+        <div className="sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-[16px] border border-[#e6cfc0] bg-[#fffbf7] shadow-[0_8px_30px_rgba(49,33,26,0.05)]">
+          <div className="flex shrink-0 items-center justify-between border-b border-[#ead8cb] p-[14px]">
+            <h2 className="text-base font-semibold text-[#31211a]">
+              Current order <span className="ml-1 rounded-full bg-[#fbe7d8] px-2 py-0.5 text-xs font-medium text-[#7a2f1e]">{totalUnits} items</span>
             </h2>
             {cart.length > 0 && (
-              <button onClick={() => setCart([])} className="text-xs text-slate-400 hover:text-rose-500">
-                Clear
-              </button>
+              <button type="button" onClick={clearCart} className="text-xs text-[#806a5f] hover:text-[#992f27]">Clear</button>
             )}
           </div>
 
-          {cart.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-3xl">🧋</p>
-              <p className="mt-2 text-sm text-slate-400">Tap products to add them to the order</p>
-            </div>
-          ) : (
-            <div className="max-h-[40vh] space-y-2 overflow-y-auto">
-              {cart.map((item) => (
-                <div key={item.productId} className="rounded-lg border border-slate-100 p-2">
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium text-slate-800">{item.name}</p>
-                      <p className="text-xs text-slate-400">{formatCurrency(item.unitPrice)} each</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => updateQty(item.productId, -1)} className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 hover:bg-slate-50">
-                        <Minus className="h-3 w-3 text-slate-500" />
-                      </button>
-                      <span className="w-7 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
-                      <button onClick={() => updateQty(item.productId, 1)} className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 hover:bg-slate-50">
-                        <Plus className="h-3 w-3 text-slate-500" />
-                      </button>
-                    </div>
-                    <button onClick={() => removeFromCart(item.productId)} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-500">
-                      <Trash2 className="h-3 w-3" />
+          <div className="min-h-[80px] flex-1 overflow-y-auto">
+            {cart.length === 0 ? (
+              <div className="py-9 text-center text-sm text-[#806a5f]">Tap a drink to add it to the order</div>
+            ) : (
+              cart.map((item) => (
+                <div key={item.productId} className="flex min-h-[48px] items-center gap-2 border-b border-[#ead8cb] px-[14px] py-2">
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingInstructions(editingInstructions === item.productId ? null : item.productId)}
+                      className="flex w-full items-center gap-1 text-left text-[13px] font-medium text-[#31211a] hover:text-[#a83f21]"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <MessageSquare className="h-3 w-3 shrink-0 text-[#806a5f]" />
                     </button>
-                  </div>
-                  {/* Per-item instructions */}
-                  <div className="mt-1.5">
-                    {editingInstructions === item.productId ? (
-                      <div className="flex gap-1">
-                        <input
-                          type="text"
-                          autoFocus
-                          value={item.instructions}
-                          onChange={(e) => updateInstructions(item.productId, e.target.value)}
-                          onBlur={() => setEditingInstructions(null)}
-                          onKeyDown={(e) => e.key === "Enter" && setEditingInstructions(null)}
-                          placeholder="e.g. Extra ice, no boba, less sugar"
-                          className="h-7 flex-1 rounded border border-amber-300 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500"
-                        />
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setEditingInstructions(item.productId)}
-                        className={cn(
-                          "flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs transition-colors",
-                          item.instructions
-                            ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                            : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                        )}
-                      >
-                        <MessageSquare className="h-3 w-3 shrink-0" />
-                        {item.instructions || "Add instructions..."}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {cart.length > 0 && (
-            <>
-              <div className="mt-4 space-y-3">
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <p className="text-xs font-medium text-slate-600">Customer</p>
-                    {!showNewCustomer && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowNewCustomer(true);
-                          setCustomerError(null);
-                        }}
-                        className="flex items-center gap-0.5 text-xs font-medium text-amber-700 hover:text-amber-800"
-                      >
-                        <Plus className="h-3 w-3" /> New
-                      </button>
-                    )}
-                  </div>
-                  <Combobox
-                    options={customerOptions}
-                    value={customerId}
-                    onSelect={setCustomerId}
-                    placeholder="Walk-in customer"
-                    searchPlaceholder="Search customers..."
-                  />
-                  {showNewCustomer && (
-                    <div className="mt-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
+                    <p className="text-[11px] text-[#70584c]">
+                      {formatCurrency(item.unitPrice)}{item.instructions ? " · " + item.instructions : ""}
+                    </p>
+                    {editingInstructions === item.productId && (
                       <input
                         type="text"
                         autoFocus
-                        value={newCustomer.name}
-                        onChange={(e) => setNewCustomer((c) => ({ ...c, name: e.target.value }))}
-                        placeholder="Customer name *"
-                        className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        value={item.instructions}
+                        onChange={(e) => updateInstructions(item.productId, e.target.value)}
+                        onBlur={() => setEditingInstructions(null)}
+                        onKeyDown={(e) => e.key === "Enter" && setEditingInstructions(null)}
+                        placeholder="e.g. less ice, no boba"
+                        className="mt-1 h-8 w-full rounded border border-[#d99b7d] px-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#a83f21]"
                       />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="tel"
-                          value={newCustomer.phone}
-                          onChange={(e) => setNewCustomer((c) => ({ ...c, phone: e.target.value }))}
-                          placeholder="Phone"
-                          className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                        />
-                        <input
-                          type="email"
-                          value={newCustomer.email}
-                          onChange={(e) => setNewCustomer((c) => ({ ...c, email: e.target.value }))}
-                          placeholder="Email"
-                          className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                        />
-                      </div>
-                      {customerError && <p className="text-[11px] text-rose-600">{customerError}</p>}
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setShowNewCustomer(false);
-                            setNewCustomer({ name: "", phone: "", email: "" });
-                            setCustomerError(null);
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={saveNewCustomer}
-                          disabled={savingCustomer}
-                          className="flex-1"
-                        >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          {savingCustomer ? "Saving..." : "Save customer"}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="mb-1 text-xs font-medium text-slate-600">Discount</p>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="number"
-                        min={0}
-                        max={discountMode === "percent" ? 100 : undefined}
-                        value={discount || ""}
-                        onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))}
-                        placeholder="0"
-                        className="h-9 w-full min-w-0 rounded-lg border border-slate-200 px-3 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                      />
-                      <div className="inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5">
-                        <button type="button" onClick={() => setDiscountMode("amount")} className={`rounded-md px-2 py-1 text-[11px] font-medium ${discountMode === "amount" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>Rs</button>
-                        <button type="button" onClick={() => setDiscountMode("percent")} className={`rounded-md px-2 py-1 text-[11px] font-medium ${discountMode === "percent" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>%</button>
-                      </div>
-                    </div>
-                    {discountMode === "percent" && discount > 0 && <p className="mt-1 text-[11px] text-slate-500">= {formatCurrency(discountAmount)}</p>}
+                    )}
                   </div>
-                  <div>
-                    <p className="mb-1 text-xs font-medium text-slate-600">Payment</p>
-                    <select
-                      value={paymentMethod}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-amber-500 focus:outline-none"
-                    >
-                      <option value="CASH">Cash</option>
-                      <option value="CARD">Card (+2.5% fee)</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                      <option value="OTHER">Other</option>
-                    </select>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button type="button" onClick={() => updateQty(item.productId, -1)} aria-label="Decrease quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
+                      <Minus className="h-3 w-3 text-[#70584c]" />
+                    </button>
+                    <span className="w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
+                    <button type="button" onClick={() => updateQty(item.productId, 1)} aria-label="Increase quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
+                      <Plus className="h-3 w-3 text-[#70584c]" />
+                    </button>
                   </div>
+                  <span className="w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums text-[#31211a]">{formatCurrency(item.quantity * item.unitPrice)}</span>
+                  <button type="button" onClick={() => removeFromCart(item.productId)} aria-label="Remove item" className="rounded p-1 text-[#806a5f] hover:bg-[#fde8e3] hover:text-[#992f27]">
+                    <Trash2 className="h-3 w-3" />
+                  </button>
                 </div>
-                <div>
-                  <p className="mb-1 text-xs font-medium text-slate-600">Order Source</p>
-                  <select
-                    value={orderSource}
-                    onChange={(e) => setOrderSource(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-amber-500 focus:outline-none"
-                  >
-                    {ORDER_SOURCES.map((s) => (
-                      <option key={s.value} value={s.value}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              ))
+            )}
+          </div>
 
-              <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
-                <div className="flex justify-between text-slate-500">
-                  <span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span>
-                </div>
-                {discountAmount > 0 && (
-                  <div className="flex justify-between text-rose-500">
-                    <span>Discount{discountMode === "percent" ? ` (${discount}%)` : ""}</span><span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
-                  </div>
-                )}
-                {cardFee > 0 && (
-                  <div className="flex justify-between text-amber-600">
-                    <span>Card fee (2.5%)</span><span className="tabular-nums">{formatCurrency(cardFee)}</span>
-                  </div>
-                )}
-                {isComplimentary && (
-                  <div className="flex justify-between text-purple-600">
-                    <span>PR / Complimentary</span><span className="tabular-nums font-semibold">FREE</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-base font-bold text-slate-900">
-                  <span>Total</span><span className="tabular-nums">{isComplimentary ? "FREE" : formatCurrency(total)}</span>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button variant="outline" disabled={submitting} onClick={() => submit(false)}>
-                  <Save className="h-4 w-4" />
-                  Save pending
-                </Button>
-                <Button disabled={submitting} onClick={() => submit(true)} className="bg-amber-700 hover:bg-amber-800">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Complete sale
-                </Button>
-              </div>
-              <p className="mt-2 text-center text-[11px] text-slate-400">
-                {isComplimentary ? "PR orders track inventory but skip revenue." : "Completing deducts inventory and records revenue automatically."}
-              </p>
-            </>
+          {removed && (
+            <div className="flex shrink-0 items-center justify-between border-b border-[#ead8cb] bg-[#fff7e8] px-[14px] py-1.5 text-xs text-[#704000]">
+              <span>Removed {removed.item.name}</span>
+              <button type="button" onClick={undoRemove} className="font-semibold underline">Undo</button>
+            </div>
           )}
+
+          <div className="shrink-0 space-y-3 border-t border-[#ead8cb] p-[14px]">
+            <div className="flex items-center gap-3">
+              <label htmlFor="cupName" className="shrink-0 text-xs font-medium text-[#70584c]">Name for cup</label>
+              <input
+                id="cupName"
+                type="text"
+                value={cupName}
+                onChange={(e) => { setCupName(e.target.value); setCupError(""); }}
+                placeholder="e.g. Ayesha"
+                className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] placeholder:text-[#806a5f] focus:border-[#a83f21] focus:outline-none"
+              />
+            </div>
+            {cupError && <p className="-mt-2 text-[11px] text-[#992f27]">{cupError}</p>}
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-[#70584c]">Discount</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!canAuthorize) { toast.error("PR / Comp needs owner approval"); return; }
+                    setIsComplimentary((v) => !v);
+                  }}
+                  className={cn("inline-flex items-center gap-1 text-[11px] font-semibold", isComplimentary ? "text-[#a83f21]" : "text-[#70584c] hover:text-[#a83f21]")}
+                >
+                  <Lock className="h-3 w-3" /> PR / Comp
+                </button>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[5, 10, 15, 20].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={isComplimentary}
+                    onClick={() => togglePreset(pct)}
+                    className={cn(
+                      "min-h-[36px] rounded-[8px] border text-xs font-semibold transition-colors disabled:opacity-50",
+                      !isComplimentary && discountMode === "percent" && discount === pct
+                        ? "border-[#a83f21] bg-[#a83f21] text-white"
+                        : "border-[#dcc3b2] bg-white text-[#5a4339] hover:bg-[#fbe7d8]"
+                    )}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={isComplimentary}
+                  onClick={applyAdjustment}
+                  className={cn(
+                    "min-h-[36px] rounded-[8px] border text-xs font-semibold transition-colors disabled:opacity-50",
+                    !isComplimentary && discount > 20
+                      ? "border-[#a83f21] bg-[#a83f21] text-white"
+                      : "border-[#dcc3b2] bg-white text-[#5a4339] hover:bg-[#fbe7d8]"
+                  )}
+                >
+                  &gt;20%
+                </button>
+              </div>
+              {discountPending && (
+                <div className="mt-2 flex items-center justify-between rounded-[8px] border border-[#ffe2ad] bg-[#fff7e8] px-2.5 py-1.5 text-[11px] text-[#704000]">
+                  <span>Waiting for approval · Save is blocked</span>
+                  <button type="button" onClick={() => setDiscountPending(false)} className="font-semibold underline">Cancel request</button>
+                </div>
+              )}
+              {approvedBy && <p className="mt-1 text-[11px] text-[#205d3a]">Approved by {approvedBy}</p>}
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-[#70584c]">Payment</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {payments.map(({ v, label, Icon }) => (
+                  <button
+                    key={v}
+                    type="button"
+                    disabled={isComplimentary}
+                    onClick={() => setPaymentMethod(v)}
+                    className={cn(
+                      "flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] border text-[11px] font-semibold transition-colors disabled:opacity-50",
+                      !isComplimentary && paymentMethod === v
+                        ? "border-[#a83f21] bg-[#f0c2aa] text-[#31211a]"
+                        : "border-[#dcc3b2] bg-white text-[#5a4339] hover:bg-[#fbe7d8]"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {paymentMethod === "CASH" && !isComplimentary ? (
+                <div className="mt-2 flex h-10 items-end gap-2">
+                  <label className="flex h-full min-w-0 flex-1 flex-col justify-end">
+                    <span className="text-[10px] text-[#70584c]">Received</span>
+                    <input type="number" min={0} value={cashReceived || ""} onChange={(e) => setCashReceived(Math.max(0, Number(e.target.value)))} placeholder="Rs 0" className="h-8 w-full rounded-[8px] border border-[#dcc3b2] bg-white px-2 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none" />
+                  </label>
+                  <button type="button" onClick={() => setCashReceived(total)} className="h-8 rounded-[8px] border border-[#b28c79] bg-white px-2.5 text-xs font-medium text-[#31211a] hover:bg-[#fbe7d8]">Exact</button>
+                  <div className="text-right">
+                    <div className="text-[10px] text-[#70584c]">{shortfall ? "Short" : "Change"}</div>
+                    <div className={cn("text-sm font-semibold tabular-nums", shortfall ? "text-[#992f27]" : "text-[#31211a]")}>{formatCurrency(shortfall ? total - cashReceived : change)}</div>
+                  </div>
+                </div>
+              ) : !isComplimentary ? (
+                <p className="mt-1.5 text-[11px] text-[#70584c]">Confirm receipt on the separate channel. No transaction ID is recorded.</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1 border-t border-[#ead8cb] pt-2 text-xs text-[#70584c]">
+              <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span></div>
+              {discountAmount > 0 && !isComplimentary && <div className="flex justify-between text-[#992f27]"><span>Discount{discountMode === "percent" ? ` (${discount}%)` : ""}</span><span className="tabular-nums">-{formatCurrency(discountAmount)}</span></div>}
+              {cardFee > 0 && <div className="flex justify-between text-[#a83f21]"><span>Card fee (2.5%)</span><span className="tabular-nums">{formatCurrency(cardFee)}</span></div>}
+            </div>
+
+            <div className="flex items-center justify-between text-[15px] font-bold text-[#31211a]">
+              <span>Total</span>
+              <span className="tabular-nums">{isComplimentary ? "Complimentary" : formatCurrency(total)}</span>
+            </div>
+
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => submit(true)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white transition-colors hover:bg-[#90361d] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" /> {submitting ? "Saving..." : "Save & Print"}
+            </button>
+            <div className="flex items-center justify-between text-[11px] text-[#806a5f]">
+              <span>One tender. Save once, then print.</span>
+              <button type="button" disabled={!canSave} onClick={() => submit(false)} className="font-medium text-[#a83f21] hover:underline disabled:opacity-50">Save pending</button>
+            </div>
+          </div>
         </div>
-      </div>
+      </aside>
+
+      {adjustmentOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-[#31211a]/40" onClick={() => setAdjustmentOpen(false)}>
+          <div className="flex h-full w-full max-w-[420px] flex-col border-l border-[#e6cfc0] bg-[#fffbf7] p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#ead8cb] pb-3">
+              <h3 className="text-base font-semibold text-[#31211a]">Adjustment above 20%</h3>
+              <button type="button" onClick={() => setAdjustmentOpen(false)} aria-label="Close" className="rounded-md p-1 text-[#806a5f] hover:bg-[#fbe7d8]"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 space-y-4">
+              <label className="block text-xs font-medium text-[#70584c]">
+                Percent (above 20, below 100)
+                <input type="number" min={21} max={99} value={adjustPercent} onChange={(e) => setAdjustPercent(Number(e.target.value))} className="mt-1 h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none" />
+              </label>
+              <label className="block text-xs font-medium text-[#70584c]">
+                Reason
+                <textarea rows={3} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Why this adjustment is needed" className="mt-1 w-full rounded-[8px] border border-[#d8b7a3] bg-white p-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none" />
+              </label>
+              <div className="space-y-1 rounded-[8px] border border-[#ead8cb] bg-white p-3 text-xs">
+                <div className="flex justify-between"><span>Before</span><span className="tabular-nums">{formatCurrency(subtotal)}</span></div>
+                <div className="flex justify-between text-[#992f27]"><span>After ({adjustPercent || 0}%)</span><span className="tabular-nums">{formatCurrency(Math.max(0, subtotal - Math.round(subtotal * Math.max(0, Math.min(100, adjustPercent)) / 100)))}</span></div>
+              </div>
+            </div>
+            <div className="mt-auto flex gap-2 pt-4">
+              <button type="button" onClick={() => setAdjustmentOpen(false)} className="h-10 flex-1 rounded-[8px] border border-[#b28c79] bg-white text-sm font-medium text-[#31211a] hover:bg-[#fbe7d8]">Cancel</button>
+              <button type="button" onClick={sendAdjustment} className="h-10 flex-1 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white hover:bg-[#90361d]">
+                {canAuthorize ? "Approve on this device" : "Send request"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function CategoryChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function CategoryChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-all",
-        active
-          ? "border-amber-600 bg-amber-700 text-white"
-          : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
+        "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-all",
+        active ? "border-[#a83f21] bg-[#a83f21] text-white" : "border-[#e6cfc0] bg-[#fffbf7] text-[#70584c] hover:border-[#d99b7d]"
       )}
     >
       {children}
     </button>
   );
+}
+
+function printOrder(o: {
+  orderNumber: string;
+  dateTime: string;
+  cashier: string;
+  cupName: string;
+  cart: CartItem[];
+  subtotal: number;
+  discountAmount: number;
+  cardFee: number;
+  total: number;
+  paymentMethod: string;
+  change: number;
+  isComplimentary: boolean;
+}) {
+  const rows = o.cart.map((i) =>
+    "<tr><td>" + escapeHtml(i.name) + (i.instructions ? "<div style=\"font-size:10px;color:#70584c\">" + escapeHtml(i.instructions) + "</div>" : "") + "</td><td style=\"text-align:center\">" + i.quantity + "</td><td style=\"text-align:right\">Rs " + (i.quantity * i.unitPrice).toFixed(0) + "</td></tr>"
+  ).join("");
+  const kitchenRows = o.cart.map((i) =>
+    "<tr><td>" + escapeHtml(i.name) + (i.instructions ? "<div style=\"font-size:10px;font-weight:700\">" + escapeHtml(i.instructions) + "</div>" : "") + "</td><td style=\"text-align:right;font-weight:700\">x" + i.quantity + "</td></tr>"
+  ).join("");
+  const w = window.open("", "_blank", "width=360,height=700");
+  if (!w) return;
+  w.document.write(
+    "<html><head><title>Receipt</title><style>body{font-family:Arial,sans-serif;padding:16px;color:#31211a}h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:6px 0;border-bottom:1px solid #ead8cb;vertical-align:top}.tot{font-weight:700;font-size:14px}.cup{font-size:20px;font-weight:700}</style></head><body>" +
+    "<h2>iced. TEA HOUSE</h2><p>Order #" + escapeHtml(o.orderNumber) + "<br/>" + escapeHtml(o.dateTime) + "<br/>Cashier: " + escapeHtml(o.cashier) + "<br/>Walk-in</p>" +
+    "<p class=\"cup\">Cup: " + escapeHtml(o.cupName) + "</p><table>" + rows + "</table>" +
+    "<p style=\"margin-top:8px\">Subtotal: Rs " + o.subtotal.toFixed(0) + "<br/>Discount: Rs " + o.discountAmount.toFixed(0) + (o.cardFee > 0 ? "<br/>Card fee: Rs " + o.cardFee.toFixed(0) : "") + "<br/><span class=\"tot\">Total: " + (o.isComplimentary ? "Complimentary" : "Rs " + o.total.toFixed(0)) + "</span><br/>Payment: " + escapeHtml(o.paymentMethod) + (o.change > 0 ? " · Change: Rs " + o.change.toFixed(0) : "") + "</p>" +
+    "<p style=\"margin-top:12px;font-size:11px;color:#70584c\">Thank you.</p>" +
+    "<div style=\"page-break-before:always\"></div><h2>KITCHEN</h2><p>Slip #" + escapeHtml(o.orderNumber) + "<br/>" + escapeHtml(o.dateTime) + "</p>" +
+    "<p class=\"cup\">Cup: " + escapeHtml(o.cupName) + "</p><table>" + kitchenRows + "</table>" +
+    "<script>window.print();<\/script></body></html>"
+  );
+  w.document.close();
 }

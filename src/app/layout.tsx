@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Iced Tea House — Business Dashboard",
-  description: "Your business. One connected dashboard.",
+  description: "Iced Tea House counter and owner workspace.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

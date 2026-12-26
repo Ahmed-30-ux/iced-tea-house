@@ -9,15 +9,17 @@ export default async function NewOrderPage() {
   const session = await getSession();
   if (!session?.businessId) redirect("/login");
 
-  const [products, categories, customers] = await Promise.all([
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const [products, categories, drinksSoldToday] = await Promise.all([
     prisma.product.findMany({
-      where: { businessId: session.businessId, status: "ACTIVE" },
+      where: { businessId: session.businessId, status: { not: "DISCONTINUED" } },
       orderBy: { name: "asc" },
     }),
     prisma.category.findMany({ where: { businessId: session.businessId }, orderBy: { name: "asc" } }),
-    prisma.customer.findMany({
-      where: { businessId: session.businessId },
-      orderBy: { name: "asc" },
+    prisma.orderItem.count({
+      where: { order: { businessId: session.businessId, status: "COMPLETED", orderDate: { gte: startOfToday } } },
     }),
   ]);
 
@@ -27,13 +29,16 @@ export default async function NewOrderPage() {
         id: p.id,
         name: p.name,
         sellingPrice: p.sellingPrice,
-        costPrice: p.costPrice,
+        costPrice: session.role === "STAFF" ? 0 : p.costPrice,
         currentStock: p.currentStock,
         categoryId: p.categoryId,
         imageUrl: p.imageUrl,
+        soldOut: p.status !== "ACTIVE",
       }))}
       categories={categories.map((c) => ({ id: c.id, name: c.name }))}
-      customers={customers.map((c) => ({ id: c.id, name: c.name }))}
+      canAuthorize={session.role !== "STAFF"}
+      drinksSoldToday={drinksSoldToday}
+      staffName={session.name}
     />
   );
 }

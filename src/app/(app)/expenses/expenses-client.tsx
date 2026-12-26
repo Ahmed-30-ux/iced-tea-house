@@ -80,7 +80,7 @@ export function ExpensesClient({
                 </Select>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-500">Filtered: <b className="text-slate-800">{formatCurrency(total)}</b></span>
+                <span className="text-sm text-[#806a5f]">Filtered: <b className="text-[#3d2b23]">{formatCurrency(total)}</b></span>
                 <Button variant="outline" size="sm" onClick={exportCsv}>
                   <Download className="h-3.5 w-3.5" /> CSV
                 </Button>
@@ -103,21 +103,21 @@ export function ExpensesClient({
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="py-12 text-center text-slate-400">No expenses found</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="py-12 text-center text-[#a3897b]">No expenses found</TableCell></TableRow>
                 )}
                 {filtered.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell>
-                      <p className="font-medium text-slate-800">{e.description}</p>
-                      <p className="text-[11px] text-slate-400">{e.expenseNumber}</p>
+                      <p className="font-medium text-[#3d2b23]">{e.description}</p>
+                      <p className="text-[11px] text-[#a3897b]">{e.expenseNumber}</p>
                     </TableCell>
                     <TableCell>
                       <CategoryBadge category={e.category} />
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">{e.paymentMethod.split("_").join(" ").toLowerCase()}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums text-rose-600">-{formatCurrency(e.amount)}</TableCell>
-                    <TableCell className="text-xs text-slate-500">{e.user}</TableCell>
-                    <TableCell className="text-right text-xs text-slate-500">{formatDateTime(e.date)}</TableCell>
+                    <TableCell className="text-xs text-[#806a5f]">{e.paymentMethod.split("_").join(" ").toLowerCase()}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums text-[#992f27]">-{formatCurrency(e.amount)}</TableCell>
+                    <TableCell className="text-xs text-[#806a5f]">{e.user}</TableCell>
+                    <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(e.date)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -127,9 +127,9 @@ export function ExpensesClient({
 
         <Card>
           <div className="p-5">
-            <h3 className="text-sm font-semibold text-slate-800">Last 30 days by category</h3>
+            <h3 className="text-sm font-semibold text-[#3d2b23]">Last 30 days by category</h3>
             {byCategory.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-400">No expenses</p>
+              <p className="py-8 text-center text-sm text-[#a3897b]">No expenses</p>
             ) : (
               <DonutChart data={byCategory.map((c) => ({ name: c.category, value: c.amount }))} currency="PKR" showValue={true} />
             )}
@@ -201,18 +201,18 @@ export function ExpensesClient({
 
 export function CategoryBadge({ category }: { category: string }) {
   const colors: Record<string, string> = {
-    Rent: "bg-sky-50 text-sky-700",
-    Utilities: "bg-amber-50 text-amber-700",
-    Salaries: "bg-violet-50 text-violet-700",
+    Rent: "bg-[#eef5f0] text-[#205d3a]",
+    Utilities: "bg-[#fbe7d8] text-[#a83f21]",
+    Salaries: "bg-[#f3e6dd] text-[#7a2f1e]",
     Marketing: "bg-pink-50 text-pink-700",
-    Transport: "bg-amber-50 text-amber-800",
-    Packaging: "bg-amber-50 text-amber-800",
+    Transport: "bg-[#fbe7d8] text-[#772b18]",
+    Packaging: "bg-[#fbe7d8] text-[#772b18]",
     Maintenance: "bg-orange-50 text-orange-700",
-    Supplies: "bg-slate-100 text-slate-600",
-    Other: "bg-slate-100 text-slate-500",
+    Supplies: "bg-[#f7ede3] text-[#70584c]",
+    Other: "bg-[#f7ede3] text-[#806a5f]",
   };
   return (
-    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", colors[category] ?? "bg-slate-100 text-slate-500")}>
+    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", colors[category] ?? "bg-[#f7ede3] text-[#806a5f]")}>
       {category}
     </span>
   );
