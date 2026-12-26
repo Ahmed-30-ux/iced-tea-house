@@ -4,11 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  ArrowRight,
   BarChart3,
   BookOpen,
   Boxes,
-  ChevronDown,
   ClipboardList,
   LayoutDashboard,
   Receipt,
@@ -16,27 +14,25 @@ import {
   Settings,
   ShoppingCart,
   Truck,
+  Users,
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 
-const primaryNav = [
+const mainNav = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Orders", href: "/orders", icon: ReceiptText },
   { label: "Menu", href: "/products", icon: BookOpen },
-  { label: "Events", href: "/reports", icon: ClipboardList },
-  { label: "Reports", href: "/reports", icon: BarChart3 },
-  { label: "Settings", href: "/settings", icon: Settings },
-];
-
-const secondaryNav = [
+  { label: "Customers", href: "/customers", icon: Users },
   { label: "Inventory", href: "/inventory", icon: Boxes },
   { label: "Purchases", href: "/purchases", icon: Truck },
   { label: "Expenses", href: "/expenses", icon: Receipt },
   { label: "Finance", href: "/finance", icon: Wallet },
+  { label: "Reports", href: "/reports", icon: BarChart3 },
   { label: "Submissions", href: "/submissions", icon: ClipboardList },
+  { label: "Settings", href: "/settings", icon: Settings },
 ];
 
 export function Sidebar({
@@ -49,7 +45,6 @@ export function Sidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
-  const [moreOpen, setMoreOpen] = useState(false);
   const isStaff = session.role === "STAFF";
 
   const staffNav = [
@@ -81,48 +76,15 @@ export function Sidebar({
         <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.17em] text-[#70584c]">TEA HOUSE</span>
       </Link>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-        {isStaff ? (
-          staffNav.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.href} href={item.href} onClick={onClose} className={linkClass(item.href)}>
-                <Icon className="h-[18px] w-[18px]" /> {item.label}
-              </Link>
-            );
-          })
-        ) : (
-          <>
-            {primaryNav.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.label + item.href} href={item.href} onClick={onClose} className={linkClass(item.href)}>
-                  <Icon className="h-[18px] w-[18px]" /> {item.label}
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setMoreOpen((v) => !v)}
-              className="flex min-h-[44px] w-full items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-[#70584c] hover:bg-[#fbe7d8]"
-            >
-              <ArrowRight className={cn("h-[18px] w-[18px] transition-transform", moreOpen && "rotate-90")} /> More
-              <ChevronDown className="ml-auto h-3.5 w-3.5" />
-            </button>
-            {moreOpen && (
-              <div className="space-y-0.5 pl-2">
-                {secondaryNav.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link key={item.href} href={item.href} onClick={onClose} className={linkClass(item.href)}>
-                      <Icon className="h-[18px] w-[18px]" /> {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </>
-        )}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+        {(isStaff ? staffNav : mainNav).map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link key={item.label + item.href} href={item.href} onClick={onClose} className={linkClass(item.href)}>
+              <Icon className="h-[18px] w-[18px]" /> {item.label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="shrink-0 border-t border-[#e6cfc0] px-3 py-3">
