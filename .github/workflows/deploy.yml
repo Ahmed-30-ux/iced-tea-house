@@ -18,7 +18,8 @@ jobs:
           command_timeout: 10m
           script: |
             cd /var/www/iced-tea-house
-            git pull
+            git fetch origin master
+            git reset --hard origin/master
             npm ci
             npx prisma generate
             DATABASE_URL=file:./prod.db npx prisma db push --skip-generate
