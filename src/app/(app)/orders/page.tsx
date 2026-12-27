@@ -47,30 +47,25 @@ export default async function OrdersPage({
   });
 
   const repeatCupNames: Record<string, number> = {};
+  const repeatCustomerIds: Record<string, number> = {};
   if (isStaff) {
     const ninetyDaysAgo = new Date();
     ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-    const cupOrders = await prisma.order.findMany({
+    const recent = await prisma.order.findMany({
       where: {
         businessId: session.businessId,
         status: { not: "CANCELLED" },
-        notes: { contains: "Cup:" },
         orderDate: { gte: ninetyDaysAgo },
+        OR: [{ notes: { contains: "Cup:" } }, { customerId: { not: null } }],
       },
-      select: { notes: true },
+      select: { notes: true, customerId: true },
     });
-    for (const o of cupOrders) {
+    for (const o of recent) {
+      if (o.customerId) repeatCustomerIds[o.customerId] = (repeatCustomerIds[o.customerId] ?? 0) + 1;
       const cup = extractCupName(o.notes);
       if (!cup) continue;
       const key = normalizeCupName(cup);
       if (key) repeatCupNames[key] = (repeatCupNames[key] ?? 0) + 1;
-    }
-  }
-
-  const repeatCustomerIds: Record<string, number> = {};
-  if (isStaff) {
-    for (const o of orders) {
-      if (o.customerId) repeatCustomerIds[o.customerId] = (repeatCustomerIds[o.customerId] ?? 0) + 1;
     }
   }
 
