@@ -1,0 +1,203 @@
+
+> iced-tea-house@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.5 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://169.254.83.107:3000
+✓ Ready in 389ms
+⚠ Warning: Next.js ignored package-lock.json in C:\Users\aaa13 because it is outside the current Git repository (C:\Users\aaa13\iced-tea-house).
+ To use this directory, set `turbopack.root` in your Next.js config.
+
+✓ Running next.config.ts took 33ms
+- Experiments (use with caution):
+  · optimizePackageImports
+
+ GET /login 200 in 2.6s (next.js: 2.4s, application-code: 202ms)
+ GET /login 200 in 33ms (next.js: 5ms, application-code: 28ms)
+ GET / 307 in 873ms (next.js: 717ms, application-code: 156ms)
+ GET /login 200 in 170ms (next.js: 7ms, application-code: 163ms)
+ GET /manifest.webmanifest 200 in 1040ms (next.js: 975ms, application-code: 65ms)
+ POST /login 200 in 119ms (next.js: 16ms, application-code: 103ms)
+  └─ ƒ loginAction(null, {}) in 15ms src/actions/auth.ts
+ POST /login 200 in 160ms (next.js: 14ms, application-code: 147ms)
+  └─ ƒ loginAction(null, {}) in 127ms src/actions/auth.ts
+ POST /login 200 in 187ms (next.js: 5ms, application-code: 182ms)
+  └─ ƒ loginAction(null, {}) in 132ms src/actions/auth.ts
+ POST /login 200 in 310ms (next.js: 10ms, application-code: 300ms)
+  └─ ƒ loginAction(null, {}) in 205ms src/actions/auth.ts
+ POST /dashboard 200 in 535ms (next.js: 10ms, application-code: 525ms)
+ GET /dashboard 200 in 2.2s (next.js: 1476ms, application-code: 746ms)
+ GET /dashboard 200 in 156ms (next.js: 125ms, application-code: 31ms)
+ GET /dashboard 200 in 709ms (next.js: 29ms, application-code: 680ms)
+ GET /dashboard 200 in 984ms (next.js: 36ms, application-code: 949ms)
+ GET /dashboard 200 in 837ms (next.js: 11ms, application-code: 827ms)
+ GET /dashboard 200 in 854ms (next.js: 84ms, application-code: 770ms)
+ GET /dashboard 200 in 618ms (next.js: 18ms, application-code: 600ms)
+ GET /dashboard 200 in 446ms (next.js: 66ms, application-code: 379ms)
+ GET /manifest.webmanifest 200 in 50ms (next.js: 41ms, application-code: 9ms)
+ POST /dashboard 200 in 135ms (next.js: 12ms, application-code: 123ms)
+  └─ ƒ getNotifications() in 42ms src/actions/notifications.ts
+ GET /manifest.webmanifest 200 in 52ms (next.js: 20ms, application-code: 32ms)
+ POST /dashboard 200 in 121ms (next.js: 13ms, application-code: 108ms)
+  └─ ƒ getNotifications() in 16ms src/actions/notifications.ts
+ GET /api/sync/pull 200 in 641ms (next.js: 571ms, application-code: 70ms)
+ GET /api/sync/pull 200 in 656ms (next.js: 608ms, application-code: 48ms)
+ POST /dashboard 200 in 57ms (next.js: 19ms, application-code: 39ms)
+  └─ ƒ getNotifications() in 8ms src/actions/notifications.ts
+ POST /dashboard 200 in 42ms (next.js: 10ms, application-code: 32ms)
+  └─ ƒ getNotifications() in 18ms src/actions/notifications.ts
+ GET /orders 200 in 1040ms (next.js: 940ms, application-code: 101ms)
+ GET /orders 200 in 69ms (next.js: 5ms, application-code: 64ms)
+ GET /manifest.webmanifest 200 in 56ms (next.js: 38ms, application-code: 18ms)
+ GET /products 200 in 1031ms (next.js: 910ms, application-code: 121ms)
+ GET /products 200 in 56ms (next.js: 8ms, application-code: 47ms)
+ GET /manifest.webmanifest 200 in 48ms (next.js: 27ms, application-code: 21ms)
+ GET /orders 200 in 90ms (next.js: 17ms, application-code: 73ms)
+ GET /manifest.webmanifest 200 in 10ms (next.js: 5ms, application-code: 5ms)
+ GET /orders/new 200 in 851ms (next.js: 775ms, application-code: 76ms)
+ GET /manifest.webmanifest 200 in 7ms (next.js: 2ms, application-code: 5ms)
+ GET /reports 200 in 1955ms (next.js: 1830ms, application-code: 125ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 4ms, application-code: 11ms)
+ GET /reports 200 in 130ms (next.js: 18ms, application-code: 112ms)
+ GET /manifest.webmanifest 200 in 14ms (next.js: 5ms, application-code: 9ms)
+ GET /settings 200 in 1433ms (next.js: 1314ms, application-code: 119ms)
+ GET /manifest.webmanifest 200 in 78ms (next.js: 27ms, application-code: 51ms)
+ GET /finance 200 in 998ms (next.js: 829ms, application-code: 169ms)
+ GET /manifest.webmanifest 200 in 31ms (next.js: 20ms, application-code: 10ms)
+ GET /expenses 200 in 2.6s (next.js: 2.6s, application-code: 60ms)
+ GET /manifest.webmanifest 200 in 42ms (next.js: 32ms, application-code: 9ms)
+ GET /dashboard 200 in 331ms (next.js: 41ms, application-code: 290ms)
+ GET /manifest.webmanifest 200 in 26ms (next.js: 12ms, application-code: 14ms)
+ POST /dashboard 200 in 80ms (next.js: 21ms, application-code: 59ms)
+  └─ ƒ getNotifications() in 14ms src/actions/notifications.ts
+ POST /dashboard 200 in 35ms (next.js: 8ms, application-code: 27ms)
+  └─ ƒ getNotifications() in 13ms src/actions/notifications.ts
+ GET /orders 200 in 103ms (next.js: 24ms, application-code: 79ms)
+ GET /manifest.webmanifest 200 in 13ms (next.js: 4ms, application-code: 9ms)
+ GET /orders/new 200 in 77ms (next.js: 23ms, application-code: 54ms)
+ GET /manifest.webmanifest 200 in 12ms (next.js: 3ms, application-code: 9ms)
+ GET /orders 200 in 103ms (next.js: 12ms, application-code: 91ms)
+ GET /manifest.webmanifest 200 in 7ms (next.js: 3ms, application-code: 4ms)
+ GET /submissions 200 in 1136ms (next.js: 1038ms, application-code: 98ms)
+ GET /manifest.webmanifest 200 in 16ms (next.js: 7ms, application-code: 10ms)
+ GET /finance 200 in 166ms (next.js: 76ms, application-code: 90ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 6ms, application-code: 5ms)
+ GET /orders 200 in 103ms (next.js: 15ms, application-code: 87ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 5ms, application-code: 9ms)
+ GET /dashboard 200 in 211ms (next.js: 11ms, application-code: 200ms)
+ GET /manifest.webmanifest 200 in 12ms (next.js: 3ms, application-code: 8ms)
+ POST /dashboard 200 in 46ms (next.js: 12ms, application-code: 33ms)
+  └─ ƒ getNotifications() in 7ms src/actions/notifications.ts
+ POST /dashboard 200 in 21ms (next.js: 7ms, application-code: 14ms)
+  └─ ƒ getNotifications() in 4ms src/actions/notifications.ts
+ GET /orders/cmy4lcke501sgee6sc5ime6bc 200 in 2.7s (next.js: 2.6s, application-code: 56ms)
+ GET /manifest.webmanifest 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[browser] In HTML, <div> cannot be a descendant of <p>.
+This will cause a hydration error.
+
+  ...
+    <RedirectErrorBoundary router={{...}}>
+      <InnerLayoutRouter url="/orders/cm..." tree={[...]} params={{id:"cmy4lc..."}} cacheNode={{rsc:<Fragment>, ...}} ...>
+        <SegmentViewNode type="page" pagePath="(app)/orde...">
+          <SegmentTrieNode>
+          <OrderDetailPage>
+            <OrderDetailClient order={{id:"cmy4lc...", ...}} movements={[...]} shifts={[...]}>
+              <div>
+                <PageHeader>
+                <div className="grid grid-...">
+                  <div className="space-y-6 ...">
+                    <_c>
+                    <_c>
+                      <div ref={null} className="rounded-[1...">
+                        <_c2 className="flex-row i...">
+                          <div ref={null} className="flex p-5 f...">
+                            <div>
+                              <_c4>
+                              <_c6>
+>                               <p ref={null} className="text-sm text-[#70584c]">
+                                  <PaymentStatusBadge status="PAID">
+                                    <Badge variant="success">
+>                                     <div
+>                                       className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text..."
+>                                     >
+                                  ...
+                        ...
+                  ...
+        ...
+      ...
+ 
+[browser] <p> cannot contain a nested <div>.
+See this log for the ancestor stack trace. 
+ GET /dashboard 200 in 286ms (next.js: 42ms, application-code: 243ms)
+ GET /manifest.webmanifest 200 in 12ms (next.js: 6ms, application-code: 6ms)
+ POST /dashboard 200 in 33ms (next.js: 6ms, application-code: 27ms)
+  └─ ƒ getNotifications() in 4ms src/actions/notifications.ts
+ POST /dashboard 200 in 20ms (next.js: 6ms, application-code: 14ms)
+  └─ ƒ getNotifications() in 5ms src/actions/notifications.ts
+ GET /orders 200 in 78ms (next.js: 17ms, application-code: 61ms)
+ GET /manifest.webmanifest 200 in 10ms (next.js: 4ms, application-code: 6ms)
+ GET /products 200 in 59ms (next.js: 14ms, application-code: 45ms)
+ GET /manifest.webmanifest 200 in 14ms (next.js: 9ms, application-code: 5ms)
+ GET /products 200 in 71ms (next.js: 23ms, application-code: 48ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 4ms, application-code: 7ms)
+ GET /products 200 in 66ms (next.js: 16ms, application-code: 50ms)
+ GET /manifest.webmanifest 200 in 10ms (next.js: 4ms, application-code: 6ms)
+ GET /reports 200 in 176ms (next.js: 19ms, application-code: 157ms)
+ GET /manifest.webmanifest 200 in 37ms (next.js: 10ms, application-code: 27ms)
+ GET /settings 200 in 83ms (next.js: 33ms, application-code: 50ms)
+ GET /manifest.webmanifest 200 in 13ms (next.js: 4ms, application-code: 9ms)
+ GET /reports 200 in 157ms (next.js: 8ms, application-code: 149ms)
+ GET /manifest.webmanifest 200 in 12ms (next.js: 4ms, application-code: 8ms)
+ GET /products 200 in 59ms (next.js: 7ms, application-code: 51ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 6ms, application-code: 9ms)
+ GET /orders 200 in 102ms (next.js: 21ms, application-code: 81ms)
+ GET /manifest.webmanifest 200 in 14ms (next.js: 3ms, application-code: 11ms)
+ GET /reports 200 in 167ms (next.js: 8ms, application-code: 159ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 3ms, application-code: 12ms)
+ GET /products 200 in 78ms (next.js: 35ms, application-code: 43ms)
+ GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 5ms)
+ GET /reports 200 in 107ms (next.js: 10ms, application-code: 97ms)
+ GET /manifest.webmanifest 200 in 10ms (next.js: 5ms, application-code: 6ms)
+ GET /products 200 in 70ms (next.js: 32ms, application-code: 38ms)
+ GET /manifest.webmanifest 200 in 13ms (next.js: 7ms, application-code: 5ms)
+ GET /orders 200 in 98ms (next.js: 10ms, application-code: 88ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 3ms, application-code: 8ms)
+ GET /orders 200 in 97ms (next.js: 13ms, application-code: 84ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 3ms, application-code: 12ms)
+ GET /orders 200 in 41ms (next.js: 6ms, application-code: 36ms)
+ GET /manifest.webmanifest 200 in 4ms (next.js: 1.8ms, application-code: 3ms)
+ GET /orders 200 in 39ms (next.js: 7ms, application-code: 32ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 4ms, application-code: 7ms)
+ GET /orders 200 in 107ms (next.js: 13ms, application-code: 94ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 4ms, application-code: 8ms)
+ GET /orders 200 in 116ms (next.js: 10ms, application-code: 107ms)
+ GET /manifest.webmanifest 200 in 10ms (next.js: 3ms, application-code: 6ms)
+ GET /orders 200 in 40ms (next.js: 4ms, application-code: 37ms)
+ GET /manifest.webmanifest 200 in 13ms (next.js: 4ms, application-code: 9ms)
+ GET /orders 200 in 51ms (next.js: 5ms, application-code: 46ms)
+ GET /manifest.webmanifest 200 in 7ms (next.js: 3ms, application-code: 4ms)
+ GET /orders 200 in 44ms (next.js: 4ms, application-code: 40ms)
+ GET /manifest.webmanifest 200 in 8ms (next.js: 3ms, application-code: 5ms)
+✓ Compiled in 258ms
+ GET /orders 200 in 41ms (next.js: 4ms, application-code: 37ms)
+ GET /manifest.webmanifest 200 in 7ms (next.js: 3ms, application-code: 5ms)
+ GET /orders 200 in 52ms (next.js: 3ms, application-code: 49ms)
+ GET /manifest.webmanifest 200 in 18ms (next.js: 12ms, application-code: 5ms)
+ GET /orders 200 in 39ms (next.js: 5ms, application-code: 34ms)
+ GET /manifest.webmanifest 200 in 4ms (next.js: 2.0ms, application-code: 2ms)
+ GET /orders 200 in 47ms (next.js: 7ms, application-code: 40ms)
+ GET /manifest.webmanifest 200 in 11ms (next.js: 4ms, application-code: 7ms)
+ GET /orders 200 in 35ms (next.js: 6ms, application-code: 29ms)
+ GET /manifest.webmanifest 200 in 7ms (next.js: 2ms, application-code: 4ms)
+ GET /orders 200 in 34ms (next.js: 6ms, application-code: 28ms)
+✓ Compiled in 187ms
+ GET /manifest.webmanifest 200 in 7ms (next.js: 3ms, application-code: 4ms)
+ GET /orders 200 in 111ms (next.js: 13ms, application-code: 98ms)
+ GET /manifest.webmanifest 200 in 8ms (next.js: 3ms, application-code: 5ms)
+ GET /login 200 in 124ms (next.js: 33ms, application-code: 90ms)
+ POST /orders 200 in 248ms (next.js: 36ms, application-code: 212ms)
+  └─ ƒ logoutAction() in 14ms src/actions/auth.ts
+ GET /manifest.webmanifest 200 in 16ms (next.js: 5ms, application-code: 11ms)
+ POST /login 200 in 32ms (next.js: 7ms, application-code: 26ms)
+  └─ ƒ loginAction(null, {}) in 7ms src/actions/auth.ts

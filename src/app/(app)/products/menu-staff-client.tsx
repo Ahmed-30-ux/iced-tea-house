@@ -26,6 +26,8 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
   );
 
   const toggle = async (item: MenuItem) => {
+  if (!confirm("Mark " + item.name + " as sold out?")) return;
+  setBusy(item.id);
     const soldOut = item.status !== "INACTIVE";
     setBusy(item.id);
     const res = await toggleProductSoldOutAction(item.id, soldOut);

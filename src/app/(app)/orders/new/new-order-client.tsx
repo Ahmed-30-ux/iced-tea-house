@@ -420,10 +420,10 @@ export function NewOrderClient({
             </div>
           )}
 
-          <div className="shrink-0 space-y-3 border-t border-[#ead8cb] p-[14px]">
+          <div className="shrink-0 space-y-3 md:space-y-6 border-t border-[#ead8cb] p-[14px]">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name for cup</label>
+                <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name</label>
                 <input
                   id="cupName"
                   type="text"

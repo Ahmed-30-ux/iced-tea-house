@@ -77,7 +77,7 @@ export default async function OrdersPage({
     return {
       id: o.id,
       orderNumber: o.orderNumber,
-      customer: isStaff ? (cup || "Walk-in") : (o.customer?.name ?? "Walk-in"),
+      customer: isStaff ? (o.customer?.name ?? "Walk-in") : (o.customer?.name ?? "Walk-in"),
       repeat,
       itemCount: o.items.reduce((s, i) => s + i.quantity, 0),
       items: o.items.map((i) => `${i.quantity} × ${i.productName}`).join(", "),
