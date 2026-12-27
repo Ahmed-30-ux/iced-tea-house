@@ -39,6 +39,7 @@ export default async function ProductsPage() {
             name: p.name,
             category: p.category?.name ?? "Drinks",
             sellingPrice: p.sellingPrice,
+            largePrice: p.largePrice,
             imageUrl: p.imageUrl,
             status: p.status,
           }))}
@@ -53,6 +54,7 @@ export default async function ProductsPage() {
     sku: p.sku,
     category: p.category?.name ?? "—",
     sellingPrice: p.sellingPrice,
+    largePrice: p.largePrice,
     costPrice: p.costPrice,
     currentStock: p.currentStock,
     reorderLevel: p.reorderLevel,

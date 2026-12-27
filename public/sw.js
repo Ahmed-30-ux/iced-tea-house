@@ -1,4 +1,4 @@
-﻿const CACHE = 'ith-offline-v9';
+﻿const CACHE = 'ith-offline-v10';
 const SHELL = ['/offline.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

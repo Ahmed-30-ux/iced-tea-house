@@ -420,6 +420,7 @@ export async function createProduct(params: {
   sku?: string | null;
   categoryId?: string | null;
   sellingPrice: number;
+  largePrice?: number | null;
   costPrice: number;
   reorderLevel?: number;
   supplier?: string | null;
@@ -433,6 +434,7 @@ export async function createProduct(params: {
       sku: params.sku?.trim() || null,
       categoryId: params.categoryId || null,
       sellingPrice: params.sellingPrice,
+      largePrice: params.largePrice ?? null,
       costPrice: params.costPrice,
       reorderLevel: params.reorderLevel ?? 0,
       supplier: params.supplier || null,
@@ -467,6 +469,7 @@ export async function updateProduct(params: {
   sku?: string | null;
   categoryId?: string | null;
   sellingPrice: number;
+  largePrice?: number | null;
   costPrice: number;
   reorderLevel?: number;
   supplier?: string | null;
@@ -483,6 +486,7 @@ export async function updateProduct(params: {
       sku: params.sku?.trim() || null,
       categoryId: params.categoryId || null,
       sellingPrice: params.sellingPrice,
+      largePrice: params.largePrice ?? null,
       costPrice: params.costPrice,
       reorderLevel: params.reorderLevel ?? 0,
       supplier: params.supplier || null,

@@ -11,6 +11,7 @@ type MenuItem = {
   name: string;
   category: string;
   sellingPrice: number;
+  largePrice: number | null;
   imageUrl: string | null;
   status: string;
 };
@@ -85,6 +86,7 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
                 <h3 className="line-clamp-2 text-[16px] font-semibold leading-[21px] tracking-[-0.018em] text-[#31211a]">{item.name}</h3>
                 <div className="flex justify-between text-[13px] text-[#70584c]">
                   <span>Regular · {formatCurrency(item.sellingPrice)}</span>
+                  {item.largePrice != null && <span>Large · {formatCurrency(item.largePrice)}</span>}
                 </div>
                 <button
                   type="button"

@@ -24,6 +24,7 @@ type Row = {
   sku: string | null;
   category: string;
   sellingPrice: number;
+  largePrice: number | null;
   costPrice: number;
   currentStock: number;
   reorderLevel: number;
@@ -93,8 +94,12 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
           </Select>
         </div>
         <div>
-          <Label htmlFor="sellingPrice">Selling price</Label>
+          <Label htmlFor="sellingPrice">Regular price</Label>
           <Input id="sellingPrice" name="sellingPrice" type="number" step="0.01" min="0" required defaultValue={editing?.sellingPrice ?? ""} />
+        </div>
+        <div>
+          <Label htmlFor="largePrice">Large price (optional)</Label>
+          <Input id="largePrice" name="largePrice" type="number" step="0.01" min="0" defaultValue={editing?.largePrice ?? ""} placeholder="e.g. 420" />
         </div>
         <div>
           <Label htmlFor="costPrice">Cost price</Label>

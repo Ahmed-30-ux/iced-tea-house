@@ -30,10 +30,11 @@ type Product = {
   currentStock: number;
   categoryId: string | null;
   imageUrl: string | null;
+  largePrice: number | null;
   soldOut: boolean;
 };
 type Category = { id: string; name: string };
-type CartItem = { productId: string; name: string; quantity: number; unitPrice: number; costPrice: number; instructions: string };
+type CartItem = { key: string; productId: string; name: string; size: string; quantity: number; unitPrice: number; costPrice: number; instructions: string };
 
 const payments = [
   { v: "CASH", label: "Cash", Icon: Banknote },
@@ -104,37 +105,39 @@ export function NewOrderClient({
     return matchesCat && matchesQuery;
   });
 
-  const addToCart = (p: Product) => {
+  const addToCart = (p: Product, size: "Regular" | "Large") => {
     if (p.soldOut) {
       toast.error("Sold out. Ask the owner to restore it.");
       return;
     }
+    const unitPrice = size === "Large" && p.largePrice != null ? p.largePrice : p.sellingPrice;
+    const key = p.id + "::" + size;
     setRemoved(null);
     setCart((prev) => {
-      const existing = prev.find((i) => i.productId === p.id);
-      if (existing) return prev.map((i) => (i.productId === p.id ? { ...i, quantity: i.quantity + 1 } : i));
-      return [...prev, { productId: p.id, name: p.name, quantity: 1, unitPrice: p.sellingPrice, costPrice: p.costPrice, instructions: "" }];
+      const existing = prev.find((i) => i.key === key);
+      if (existing) return prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + 1 } : i));
+      return [...prev, { key, productId: p.id, name: size === "Large" ? p.name + " (Large)" : p.name, size, quantity: 1, unitPrice, costPrice: p.costPrice, instructions: "" }];
     });
   };
 
-  const updateQty = (productId: string, delta: number) => {
+  const updateQty = (key: string, delta: number) => {
     setRemoved(null);
     if (delta < 0) {
-      const idx = cart.findIndex((i) => i.productId === productId);
+      const idx = cart.findIndex((i) => i.key === key);
       if (idx >= 0 && cart[idx].quantity === 1) {
         setRemoved({ item: cart[idx], index: idx });
-        setCart((prev) => prev.filter((i) => i.productId !== productId));
+        setCart((prev) => prev.filter((i) => i.key !== key));
         return;
       }
     }
-    setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + delta } : i)).filter((i) => i.quantity > 0));
+    setCart((prev) => prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + delta } : i)).filter((i) => i.quantity > 0));
   };
 
-  const updateInstructions = (productId: string, instructions: string) => setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, instructions } : i)));
-  const removeFromCart = (productId: string) => {
-    const idx = cart.findIndex((i) => i.productId === productId);
+  const updateInstructions = (key: string, instructions: string) => setCart((prev) => prev.map((i) => (i.key === key ? { ...i, instructions } : i)));
+  const removeFromCart = (key: string) => {
+    const idx = cart.findIndex((i) => i.key === key);
     if (idx >= 0) setRemoved({ item: cart[idx], index: idx });
-    setCart((prev) => prev.filter((i) => i.productId !== productId));
+    setCart((prev) => prev.filter((i) => i.key !== key));
   };
   const undoRemove = () => {
     if (!removed) return;
@@ -343,18 +346,34 @@ export function NewOrderClient({
               </div>
               <div className="p-[10px]">
                 <p className="line-clamp-2 min-h-[42px] text-[16px] font-semibold leading-[21px] text-[#31211a]">{p.name}</p>
-                <button
-                  type="button"
-                  disabled={p.soldOut}
-                  onClick={() => addToCart(p)}
-                  className={cn(
-                    "mt-auto flex min-h-[48px] w-full items-center justify-between rounded-[8px] bg-[#fbe7d8] px-3 text-[15px] font-semibold text-[#31211a] transition-colors",
-                    p.soldOut ? "cursor-not-allowed opacity-60" : "hover:bg-[#f0c2aa]"
+                <div className="mt-auto grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={p.soldOut}
+                    onClick={() => addToCart(p, "Regular")}
+                    className={cn(
+                      "flex min-h-[48px] flex-col items-center justify-center rounded-[8px] bg-[#fbe7d8] px-2 text-[15px] font-semibold text-[#31211a] transition-colors",
+                      p.soldOut ? "cursor-not-allowed opacity-60" : "hover:bg-[#f0c2aa]"
+                    )}
+                  >
+                    <span className="text-xs font-medium text-[#70584c]">{p.soldOut ? "Sold out" : "Regular"}</span>
+                    <span className="tabular-nums">{formatCurrency(p.sellingPrice)}</span>
+                  </button>
+                  {p.largePrice != null && (
+                    <button
+                      type="button"
+                      disabled={p.soldOut}
+                      onClick={() => addToCart(p, "Large")}
+                      className={cn(
+                        "flex min-h-[48px] flex-col items-center justify-center rounded-[8px] bg-[#fbe7d8] px-2 text-[15px] font-semibold text-[#31211a] transition-colors",
+                        p.soldOut ? "cursor-not-allowed opacity-60" : "hover:bg-[#f0c2aa]"
+                      )}
+                    >
+                      <span className="text-xs font-medium text-[#70584c]">Large</span>
+                      <span className="tabular-nums">{formatCurrency(p.largePrice)}</span>
+                    </button>
                   )}
-                >
-                  <span className="text-xs font-medium text-[#70584c]">{p.soldOut ? "Sold out" : "Regular"}</span>
-                  <span className="tabular-nums">{formatCurrency(p.sellingPrice)}</span>
-                </button>
+                </div>
               </div>
             </div>
           ))}
@@ -378,11 +397,11 @@ export function NewOrderClient({
               <div className="py-9 text-center text-sm text-[#806a5f]">Tap a drink to add it to the order</div>
             ) : (
               cart.map((item) => (
-                <div key={item.productId} className="flex min-h-[48px] items-center gap-2 border-b border-[#ead8cb] px-[14px] py-2">
+                <div key={item.key} className="flex min-h-[48px] items-center gap-2 border-b border-[#ead8cb] px-[14px] py-2">
                   <div className="min-w-0 flex-1">
                     <button
                       type="button"
-                      onClick={() => setEditingInstructions(editingInstructions === item.productId ? null : item.productId)}
+                      onClick={() => setEditingInstructions(editingInstructions === item.key ? null : item.key)}
                       className="flex w-full items-center gap-1 text-left text-[13px] font-medium text-[#31211a] hover:text-[#a83f21]"
                     >
                       <span className="truncate">{item.name}</span>
@@ -391,12 +410,12 @@ export function NewOrderClient({
                     <p className="text-[11px] text-[#70584c]">
                       {formatCurrency(item.unitPrice)}{item.instructions ? " · " + item.instructions : ""}
                     </p>
-                    {editingInstructions === item.productId && (
+                    {editingInstructions === item.key && (
                       <input
                         type="text"
                         autoFocus
                         value={item.instructions}
-                        onChange={(e) => updateInstructions(item.productId, e.target.value)}
+                        onChange={(e) => updateInstructions(item.key, e.target.value)}
                         onBlur={() => setEditingInstructions(null)}
                         onKeyDown={(e) => e.key === "Enter" && setEditingInstructions(null)}
                         placeholder="e.g. less ice, no boba"
@@ -405,16 +424,16 @@ export function NewOrderClient({
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <button type="button" onClick={() => updateQty(item.productId, -1)} aria-label="Decrease quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
+                    <button type="button" onClick={() => updateQty(item.key, -1)} aria-label="Decrease quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
                       <Minus className="h-3 w-3 text-[#70584c]" />
                     </button>
                     <span className="w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
-                    <button type="button" onClick={() => updateQty(item.productId, 1)} aria-label="Increase quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
+                    <button type="button" onClick={() => updateQty(item.key, 1)} aria-label="Increase quantity" className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dcc3b2] hover:bg-[#fbe7d8]">
                       <Plus className="h-3 w-3 text-[#70584c]" />
                     </button>
                   </div>
                   <span className="w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums text-[#31211a]">{formatCurrency(item.quantity * item.unitPrice)}</span>
-                  <button type="button" onClick={() => removeFromCart(item.productId)} aria-label="Remove item" className="rounded p-1 text-[#806a5f] hover:bg-[#fde8e3] hover:text-[#992f27]">
+                  <button type="button" onClick={() => removeFromCart(item.key)} aria-label="Remove item" className="rounded p-1 text-[#806a5f] hover:bg-[#fde8e3] hover:text-[#992f27]">
                     <Trash2 className="h-3 w-3" />
                   </button>
                 </div>
@@ -429,7 +448,7 @@ export function NewOrderClient({
             </div>
           )}
 
-          <div className="shrink-0 space-y-3 border-t border-[#ead8cb] p-[14px]">
+          <div className="max-h-[52vh] shrink-0 space-y-3 overflow-y-auto border-t border-[#ead8cb] p-[14px]">
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name</label>
@@ -578,6 +597,9 @@ export function NewOrderClient({
               <span className="tabular-nums">{isComplimentary ? "Complimentary" : formatCurrency(total)}</span>
             </div>
 
+          </div>
+
+          <div className="shrink-0 space-y-1.5 border-t border-[#ead8cb] p-[14px] pt-2.5">
             <button
               type="button"
               disabled={!canSave}

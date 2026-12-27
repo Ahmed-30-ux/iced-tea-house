@@ -52,6 +52,12 @@ export default async function NewOrderPage() {
     cupHistory[key].count += 1;
   }
 
+  const categoryById = new Map(categories.map((c) => [c.id, c.name]));
+  const hasSizes = (p: { name: string; categoryId: string | null }) => {
+    const cat = (p.categoryId ? categoryById.get(p.categoryId) : "") ?? "";
+    return !/add-?ons|snacks|toppings/i.test(cat);
+  };
+
   const phones = await prisma.customer.findMany({ where: { businessId: session.businessId, phone: { not: null } }, select: { phone: true, name: true } });
   const phoneHistory: Record<string, { name: string; count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }> = {};
   const phoneOrders = await prisma.order.findMany({ where: { businessId: session.businessId, status: { not: "CANCELLED" }, customerId: { not: null }, orderDate: { gte: ninetyDaysAgo } }, select: { id: true, orderNumber: true, orderDate: true, customer: { select: { name: true, phone: true } } }, orderBy: { orderDate: "desc" } });
@@ -70,6 +76,7 @@ export default async function NewOrderPage() {
         id: p.id,
         name: p.name,
         sellingPrice: p.sellingPrice,
+        largePrice: hasSizes(p) ? (p.largePrice ?? Math.round((p.sellingPrice * 1.35) / 10) * 10) : null,
         costPrice: session.role === "STAFF" ? 0 : p.costPrice,
         currentStock: p.currentStock,
         categoryId: p.categoryId,

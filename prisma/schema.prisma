@@ -92,6 +92,7 @@ model Product {
   name           String
   sku            String?
   sellingPrice   Float
+  largePrice     Float?
   costPrice      Float
   currentStock   Float     @default(0)
   reorderLevel   Float     @default(0)
