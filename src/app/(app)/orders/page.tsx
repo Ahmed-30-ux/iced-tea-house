@@ -67,13 +67,23 @@ export default async function OrdersPage({
     }
   }
 
+  const repeatCustomerIds: Record<string, number> = {};
+  if (isStaff) {
+    for (const o of orders) {
+      if (o.customerId) repeatCustomerIds[o.customerId] = (repeatCustomerIds[o.customerId] ?? 0) + 1;
+    }
+  }
+
   const rows = orders.map((o) => {
     const cup = isStaff ? extractCupName(o.notes) : null;
+    const repeat = isStaff
+      ? (o.customerId ? (repeatCustomerIds[o.customerId] ?? 0) > 1 : cup ? (repeatCupNames[normalizeCupName(cup)] ?? 0) > 1 : false)
+      : false;
     return {
       id: o.id,
       orderNumber: o.orderNumber,
       customer: isStaff ? (cup || "Walk-in") : (o.customer?.name ?? "Walk-in"),
-      repeat: isStaff ? (cup ? (repeatCupNames[normalizeCupName(cup)] ?? 0) > 1 : false) : false,
+      repeat,
       itemCount: o.items.reduce((s, i) => s + i.quantity, 0),
       items: o.items.map((i) => `${i.quantity} × ${i.productName}`).join(", "),
       total: o.total,
