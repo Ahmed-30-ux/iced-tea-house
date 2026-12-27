@@ -382,7 +382,7 @@ export function NewOrderClient({
       </section>
 
       <aside className="w-full shrink-0 lg:w-[420px] xl:w-[440px]">
-        <div className="sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-[16px] border border-[#e6cfc0] bg-[#fffbf7] shadow-[0_8px_30px_rgba(49,33,26,0.05)]">
+        <div className="sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-y-auto rounded-[16px] border border-[#e6cfc0] bg-[#fffbf7] shadow-[0_8px_30px_rgba(49,33,26,0.05)]">
           <div className="flex shrink-0 items-center justify-between border-b border-[#ead8cb] p-[14px]">
             <h2 className="text-base font-semibold text-[#31211a]">
               Current order <span className="ml-1 rounded-full bg-[#fbe7d8] px-2 py-0.5 text-xs font-medium text-[#7a2f1e]">{totalUnits} items</span>
@@ -392,7 +392,7 @@ export function NewOrderClient({
             )}
           </div>
 
-          <div className="min-h-[140px] flex-1 overflow-y-auto">
+          <div className="min-h-[64px] max-h-[220px] flex-1 overflow-y-auto">
             {cart.length === 0 ? (
               <div className="py-9 text-center text-sm text-[#806a5f]">Tap a drink to add it to the order</div>
             ) : (
@@ -448,7 +448,7 @@ export function NewOrderClient({
             </div>
           )}
 
-          <div className="max-h-[52vh] shrink-0 space-y-3 overflow-y-auto border-t border-[#ead8cb] p-[14px]">
+          <div className="space-y-3 border-t border-[#ead8cb] p-[14px]">
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name</label>
@@ -599,7 +599,7 @@ export function NewOrderClient({
 
           </div>
 
-          <div className="shrink-0 space-y-1.5 border-t border-[#ead8cb] p-[14px] pt-2.5">
+          <div className="space-y-1.5 border-t border-[#ead8cb] p-[14px] pt-2.5">
             <button
               type="button"
               disabled={!canSave}
