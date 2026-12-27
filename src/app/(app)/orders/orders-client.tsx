@@ -42,7 +42,7 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder={isStaff ? "Find a slip number or cup name" : "Filter orders..."}
+          placeholder={isStaff ? "Find a slip number or name" : "Filter orders..."}
           className="w-full max-w-xs"
         />
         <div className="hidden text-sm text-[#806a5f] sm:block">{filtered.length} results</div>
@@ -52,7 +52,7 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
           <TableHeader>
             <TableRow>
               <TableHead>Slip / Time</TableHead>
-              <TableHead>Cup name</TableHead>
+              <TableHead>Name</TableHead>
               <TableHead>Items</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Payment</TableHead>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Lock, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { toggleProductSoldOutAction } from "@/actions/products";
 
@@ -26,9 +26,8 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
   );
 
   const toggle = async (item: MenuItem) => {
-  if (!confirm("Mark " + item.name + " as sold out?")) return;
-  setBusy(item.id);
     const soldOut = item.status !== "INACTIVE";
+    if (!confirm(soldOut ? "Mark " + item.name + " as sold out?" : "Restore " + item.name + " to the menu?")) return;
     setBusy(item.id);
     const res = await toggleProductSoldOutAction(item.id, soldOut);
     setBusy(null);
@@ -44,13 +43,7 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
     <div className="space-y-3">
       <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-3">
         <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.034em] text-[#31211a]">Menu</h1>
-        <button
-          type="button"
-          onClick={() => toast.message("Owner access required", { description: "Ask the owner to configure the menu." })}
-          className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#b28c79] bg-[#fffbf7] px-3 text-sm font-medium text-[#70584c]"
-        >
-          <Lock className="h-3.5 w-3.5" /> Configure menu
-        </button>
+
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -95,7 +88,7 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
                 </div>
                 <button
                   type="button"
-                  disabled={busy === item.id || soldOut}
+                  disabled={busy === item.id}
                   onClick={() => toggle(item)}
                   className={`mt-auto min-h-[40px] w-full rounded-[8px] border text-sm font-semibold transition-colors disabled:opacity-60 ${
                     soldOut
@@ -103,7 +96,7 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
                       : "border-[#e6cfc0] bg-[#fbe7d8] text-[#31211a] hover:border-[#a83f21]"
                   }`}
                 >
-                  {busy === item.id ? "Saving..." : soldOut ? "Sold out" : "Mark sold out"}
+                  {busy === item.id ? "Saving..." : soldOut ? "Restore" : "Mark sold out"}
                 </button>
               </div>
             </div>

@@ -15,12 +15,12 @@ import {
   Plus,
   Search,
   Trash2,
-  Wallet,
   X,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
+import { requestDiscountApprovalAction } from "@/actions/notifications";
 
 type Product = {
   id: string;
@@ -39,7 +39,6 @@ const payments = [
   { v: "CASH", label: "Cash", Icon: Banknote },
   { v: "CARD", label: "Card", Icon: CreditCard },
   { v: "BANK_TRANSFER", label: "Transfer", Icon: ArrowLeftRight },
-  { v: "OTHER", label: "Wallet", Icon: Wallet },
 ];
 
 const escapeHtml = (v: string) => v.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c] ?? c);
@@ -184,7 +183,7 @@ export function NewOrderClient({
     setAdjustmentOpen(true);
   };
 
-  const sendAdjustment = () => {
+  const sendAdjustment = async () => {
     const pct = Number(adjustPercent);
     if (!Number.isFinite(pct) || pct <= 20 || pct >= 100) {
       toast.error("Enter a percentage above 20 and below 100");
@@ -202,9 +201,19 @@ export function NewOrderClient({
       setAdjustmentOpen(false);
       toast.success(`Discount ${pct}% approved by ${staffName}`);
     } else {
+      const res = await requestDiscountApprovalAction({
+        percent: pct,
+        reason: adjustReason,
+        customerName: cupName.trim() || undefined,
+        itemsSummary: cart.map((i) => `${i.quantity}x ${i.name}`).join(", "),
+      });
+      if (!res.ok) {
+        toast.error(res.error ?? "Could not send request");
+        return;
+      }
       setDiscountPending(true);
       setAdjustmentOpen(false);
-      toast.message("Adjustment request sent", { description: "Waiting for owner approval. Save is blocked until approved." });
+      toast.message("Adjustment request sent", { description: "Owner notified. Save is blocked until approved." });
     }
   };
 
@@ -364,7 +373,7 @@ export function NewOrderClient({
             )}
           </div>
 
-          <div className="min-h-[80px] flex-1 overflow-y-auto">
+          <div className="min-h-[140px] flex-1 overflow-y-auto">
             {cart.length === 0 ? (
               <div className="py-9 text-center text-sm text-[#806a5f]">Tap a drink to add it to the order</div>
             ) : (
@@ -420,7 +429,7 @@ export function NewOrderClient({
             </div>
           )}
 
-          <div className="shrink-0 space-y-3 md:space-y-6 border-t border-[#ead8cb] p-[14px]">
+          <div className="shrink-0 space-y-3 border-t border-[#ead8cb] p-[14px]">
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name</label>
@@ -522,7 +531,7 @@ export function NewOrderClient({
 
             <div>
               <p className="mb-1.5 text-xs font-medium text-[#70584c]">Payment</p>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {payments.map(({ v, label, Icon }) => (
                   <button
                     key={v}
