@@ -5,6 +5,7 @@ import type { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency, cn } from "@/lib/utils";
+import { extractCupName, normalizeCupName } from "@/lib/cup-names";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 
@@ -45,12 +46,34 @@ export default async function OrdersPage({
     include: { customer: true, items: true },
   });
 
+  const repeatCupNames: Record<string, number> = {};
+  if (isStaff) {
+    const ninetyDaysAgo = new Date();
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+    const cupOrders = await prisma.order.findMany({
+      where: {
+        businessId: session.businessId,
+        status: { not: "CANCELLED" },
+        notes: { contains: "Cup:" },
+        orderDate: { gte: ninetyDaysAgo },
+      },
+      select: { notes: true },
+    });
+    for (const o of cupOrders) {
+      const cup = extractCupName(o.notes);
+      if (!cup) continue;
+      const key = normalizeCupName(cup);
+      if (key) repeatCupNames[key] = (repeatCupNames[key] ?? 0) + 1;
+    }
+  }
+
   const rows = orders.map((o) => {
-    const cupMatch = /Cup:\s*([^|]+)/.exec(o.notes ?? "");
+    const cup = isStaff ? extractCupName(o.notes) : null;
     return {
       id: o.id,
       orderNumber: o.orderNumber,
-      customer: isStaff ? (cupMatch?.[1]?.trim() || "Walk-in") : (o.customer?.name ?? "Walk-in"),
+      customer: isStaff ? (cup || "Walk-in") : (o.customer?.name ?? "Walk-in"),
+      repeat: isStaff ? (cup ? (repeatCupNames[normalizeCupName(cup)] ?? 0) > 1 : false) : false,
       itemCount: o.items.reduce((s, i) => s + i.quantity, 0),
       items: o.items.map((i) => `${i.quantity} × ${i.productName}`).join(", "),
       total: o.total,

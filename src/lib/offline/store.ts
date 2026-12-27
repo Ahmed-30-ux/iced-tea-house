@@ -4,6 +4,8 @@
   createdAt: string;
   payload: {
     customerId: string | null;
+    customerName?: string | null;
+    customerPhone?: string | null;
     cupName?: string | null;
     staffUserId?: string | null;
     staffName?: string | null;

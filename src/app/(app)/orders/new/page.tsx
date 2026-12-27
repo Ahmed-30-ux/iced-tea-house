@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { extractCupName, normalizeCupName } from "@/lib/cup-names";
 import { NewOrderClient } from "./new-order-client";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +12,9 @@ export default async function NewOrderPage() {
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const ninetyDaysAgo = new Date(startOfToday.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-  const [products, categories, drinksSoldToday] = await Promise.all([
+  const [products, categories, drinksSoldToday, recentCupOrders] = await Promise.all([
     prisma.product.findMany({
       where: { businessId: session.businessId, status: { not: "DISCONTINUED" } },
       orderBy: { name: "asc" },
@@ -21,10 +23,49 @@ export default async function NewOrderPage() {
     prisma.orderItem.count({
       where: { order: { businessId: session.businessId, status: "COMPLETED", orderDate: { gte: startOfToday } } },
     }),
+    prisma.order.findMany({
+      where: {
+        businessId: session.businessId,
+        status: { not: "CANCELLED" },
+        notes: { contains: "Cup:" },
+        orderDate: { gte: ninetyDaysAgo },
+      },
+      select: { id: true, orderNumber: true, orderDate: true, notes: true },
+      orderBy: { orderDate: "desc" },
+    }),
   ]);
+
+  const cupHistory: Record<string, { count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }> = {};
+  for (const o of recentCupOrders) {
+    const cup = extractCupName(o.notes);
+    if (!cup) continue;
+    const key = normalizeCupName(cup);
+    if (!key) continue;
+    if (!cupHistory[key]) {
+      cupHistory[key] = {
+        count: 0,
+        lastDate: o.orderDate.toISOString(),
+        lastOrderNumber: o.orderNumber,
+        lastOrderId: o.id,
+      };
+    }
+    cupHistory[key].count += 1;
+  }
+
+  const phones = await prisma.customer.findMany({ where: { businessId: session.businessId, phone: { not: null } }, select: { phone: true, name: true } });
+  const phoneHistory: Record<string, { name: string; count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }> = {};
+  const phoneOrders = await prisma.order.findMany({ where: { businessId: session.businessId, status: { not: "CANCELLED" }, customerId: { not: null }, orderDate: { gte: ninetyDaysAgo } }, select: { id: true, orderNumber: true, orderDate: true, customer: { select: { name: true, phone: true } } }, orderBy: { orderDate: "desc" } });
+  for (const o of phoneOrders) {
+    const phone = (o.customer?.phone || "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+    if (!phone) continue;
+    if (!phoneHistory[phone]) phoneHistory[phone] = { name: o.customer?.name || "", count: 0, lastDate: o.orderDate.toISOString(), lastOrderNumber: o.orderNumber, lastOrderId: o.id };
+    phoneHistory[phone].count += 1;
+  }
 
   return (
     <NewOrderClient
+      cupHistory={cupHistory}
+      phoneHistory={phoneHistory}
       products={products.map((p) => ({
         id: p.id,
         name: p.name,

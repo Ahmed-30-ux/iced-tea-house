@@ -11,6 +11,8 @@ export const orderItemSchema = z.object({
 
 export const createOrderSchema = z.object({
   customerId: z.string().nullable().optional(),
+  customerName: z.string().nullable().optional(),
+  customerPhone: z.string().nullable().optional(),
   items: z.array(orderItemSchema).min(1, "Add at least one item"),
   discount: z.number().nonnegative().optional(),
   paymentMethod: z.string().nullable().optional(),

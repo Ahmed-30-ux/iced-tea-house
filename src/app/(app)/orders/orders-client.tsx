@@ -12,6 +12,7 @@ type Row = {
   id: string;
   orderNumber: string;
   customer: string;
+  repeat?: boolean;
   itemCount: number;
   items: string;
   total: number;
@@ -71,7 +72,12 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
                   <span className="font-semibold tabular-nums text-[#31211a]">#{o.orderNumber}</span>
                   <span className="ml-2 text-xs text-[#806a5f]">{formatDateTime(o.orderDate)}</span>
                 </TableCell>
-                <TableCell className="font-medium text-[#31211a]">{o.customer}</TableCell>
+                <TableCell className="font-medium text-[#31211a]">
+                  {o.customer}
+                  {o.repeat && (
+                    <span className="ml-2 rounded-[6px] bg-[#e5f3df] px-1.5 py-0.5 text-[10px] font-semibold text-[#205d3a]">Repeat</span>
+                  )}
+                </TableCell>
                 <TableCell className="max-w-[260px] truncate text-xs text-[#70584c]" title={o.items}>{o.items}</TableCell>
                 <TableCell className="text-xs text-[#70584c]">{o.paymentMethod ? o.paymentMethod.split("_").join(" ").toLowerCase() : "—"}</TableCell>
                 <TableCell><PaymentStatusBadge status={o.paymentStatus} /></TableCell>

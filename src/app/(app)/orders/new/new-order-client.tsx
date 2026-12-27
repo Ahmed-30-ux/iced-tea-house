@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
+import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
 
 type Product = {
@@ -42,18 +44,26 @@ const payments = [
 
 const escapeHtml = (v: string) => v.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c] ?? c);
 
+type CupHistoryEntry = { count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string };
+
+type PhoneHistoryEntry = { name: string; count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string };
+
 export function NewOrderClient({
   products,
   categories,
   canAuthorize,
   drinksSoldToday,
   staffName,
+  cupHistory,
+  phoneHistory,
 }: {
   products: Product[];
   categories: Category[];
   canAuthorize: boolean;
   drinksSoldToday: number;
   staffName: string;
+  cupHistory: Record<string, CupHistoryEntry>;
+  phoneHistory: Record<string, PhoneHistoryEntry>;
 }) {
   const router = useRouter();
   const [online, setOnline] = useState(true);
@@ -68,6 +78,7 @@ export function NewOrderClient({
   const [editingInstructions, setEditingInstructions] = useState<string | null>(null);
   const [cupName, setCupName] = useState("");
   const [cupError, setCupError] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [cashReceived, setCashReceived] = useState<number>(0);
   const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
   const [adjustmentOpen, setAdjustmentOpen] = useState(false);
@@ -209,6 +220,8 @@ export function NewOrderClient({
     setSubmitting(true);
     const form = new FormData();
     form.append("discount", String(discountAmount));
+    form.append("customerName", name);
+    form.append("customerPhone", customerPhone.trim());
     form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
     form.append("amountPaid", isComplimentary ? "0" : complete ? String(total) : "0");
     form.append("paymentStatus", isComplimentary ? "PAID" : complete ? "PAID" : "UNPAID");
@@ -408,18 +421,50 @@ export function NewOrderClient({
           )}
 
           <div className="shrink-0 space-y-3 border-t border-[#ead8cb] p-[14px]">
-            <div className="flex items-center gap-3">
-              <label htmlFor="cupName" className="shrink-0 text-xs font-medium text-[#70584c]">Name for cup</label>
-              <input
-                id="cupName"
-                type="text"
-                value={cupName}
-                onChange={(e) => { setCupName(e.target.value); setCupError(""); }}
-                placeholder="e.g. Ayesha"
-                className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] placeholder:text-[#806a5f] focus:border-[#a83f21] focus:outline-none"
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="cupName" className="mb-1 block text-xs font-medium text-[#70584c]">Name for cup</label>
+                <input
+                  id="cupName"
+                  type="text"
+                  value={cupName}
+                  onChange={(e) => { setCupName(e.target.value); setCupError(""); }}
+                  placeholder="e.g. Ayesha"
+                  className="h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] placeholder:text-[#806a5f] focus:border-[#a83f21] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="customerPhone" className="mb-1 block text-xs font-medium text-[#70584c]">Phone (optional)</label>
+                <input
+                  id="customerPhone"
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="03xx xxxxxxx"
+                  className="h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] placeholder:text-[#806a5f] focus:border-[#a83f21] focus:outline-none"
+                />
+              </div>
             </div>
             {cupError && <p className="-mt-2 text-[11px] text-[#992f27]">{cupError}</p>}
+            {(() => {
+              const phoneKey = customerPhone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+              const byPhone = phoneKey.length >= 7 ? phoneHistory[phoneKey] : null;
+              const key = normalizeCupName(cupName);
+              const byName = !byPhone && key && key.length >= 2 ? cupHistory[key] : null;
+              const match = byPhone || byName;
+              if (!match) return null;
+              const last = new Date(match.lastDate).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+              return (
+                <div className="-mt-1 flex flex-wrap items-center gap-2 rounded-[8px] border border-[#c6ddc0] bg-[#e5f3df] px-3 py-2 text-xs text-[#205d3a]">
+                  <span className="font-semibold">Repeat customer{byPhone ? " (phone match)" : ""}</span>
+                  <span>? {match.count} {match.count === 1 ? "order" : "orders"}</span>
+                  <span>? last {last}</span>
+                  <Link href={`/orders/${match.lastOrderId}`} className="font-semibold underline hover:text-[#123e26]">
+                    #{match.lastOrderNumber}
+                  </Link>
+                </div>
+              );
+            })()}
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">

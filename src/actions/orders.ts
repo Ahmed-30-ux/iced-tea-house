@@ -10,9 +10,38 @@ function num(v: any) {
   return parseFloat(v ?? "0");
 }
 
+function normalizePhone(v: string) {
+  return v.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+}
+
+async function resolveCustomerId(businessId: string, input: { customerId?: string | null; customerName?: string | null; customerPhone?: string | null }) {
+  const explicit = String(input.customerId || "").trim();
+  if (explicit) {
+    const existing = await prisma.customer.findFirst({ where: { id: explicit, businessId }, select: { id: true } });
+    return existing?.id ?? null;
+  }
+  const phone = normalizePhone(String(input.customerPhone || ""));
+  const name = String(input.customerName || "").trim();
+  if (!phone) return null;
+  const customers = await prisma.customer.findMany({ where: { businessId, phone: { not: null } }, select: { id: true, name: true, phone: true } });
+  const found = customers.find((c) => normalizePhone(c.phone || "") === phone);
+  if (found) {
+    if (name && (!found.name || found.name.toLowerCase() === "walk-in")) {
+      await prisma.customer.update({ where: { id: found.id }, data: { name } }).catch(() => null);
+    }
+    return found.id;
+  }
+  const created = await prisma.customer.create({
+    data: { businessId, name: name || `Customer ${phone}`, phone },
+    select: { id: true },
+  });
+  return created.id;
+}
+
 export async function createOrderAction(prevState: any, formData: FormData): Promise<ActionResult> {
   try {
     const session = await requireAuth();
+    if (!session.businessId) return fail("No business");
     const itemsRaw = formData.getAll("itemName");
     const qtyRaw = formData.getAll("itemQty");
     const priceRaw = formData.getAll("itemPrice");
@@ -30,6 +59,8 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
 
     const input = {
       customerId: String(formData.get("customerId") ?? "") || null,
+      customerName: String(formData.get("customerName") ?? "") || null,
+      customerPhone: String(formData.get("customerPhone") ?? "") || null,
       items,
       discount: num(formData.get("discount")),
       paymentMethod: String(formData.get("paymentMethod") ?? "") || null,
@@ -46,7 +77,8 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid order");
 
     const requestedStatus = parsed.data.status;
-    const order = await createOrder({ session, ...parsed.data, status: "PENDING" });
+    const customerId = await resolveCustomerId(session.businessId, parsed.data);
+    const order = await createOrder({ session, ...parsed.data, customerId, status: "PENDING" });
     if (requestedStatus === "COMPLETED") {
       await completeOrder({ session, orderId: order.id });
     }

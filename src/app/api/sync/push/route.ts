@@ -35,9 +35,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, duplicate: true, orderId: existing.id, orderNumber: existing.orderNumber });
     }
 
+    function normalizePhone(v: string) { return String(v||"").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, ""); }
+    let customerId = payload.customerId || null;
+    const phone = normalizePhone(payload.customerPhone || "");
+    const cupName = String(payload.cupName || "").trim();
+    if (!customerId && phone) {
+      const customers = await prisma.customer.findMany({ where: { businessId: session.businessId, phone: { not: null } }, select: { id: true, name: true, phone: true } });
+      const found = customers.find((c) => normalizePhone(c.phone || "") === phone);
+      if (found) {
+        customerId = found.id;
+        if (cupName && (!found.name || found.name.toLowerCase() === "walk-in")) await prisma.customer.update({ where: { id: found.id }, data: { name: cupName } }).catch(() => null);
+      } else {
+        const created = await prisma.customer.create({ data: { businessId: session.businessId, name: cupName || ("Customer " + phone), phone }, select: { id: true } });
+        customerId = created.id;
+      }
+    }
+
     const order = await createOrder({
       session: actingSession,
-      customerId: payload.customerId || null,
+      customerId,
       items: (payload.items || []).map((i: any) => ({
         productId: i.productId || null,
         productName: i.productName,
