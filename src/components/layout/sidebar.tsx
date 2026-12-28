@@ -69,7 +69,7 @@ export function Sidebar({
         open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       )}
     >
-      <Link href={isStaff ? "/orders/new" : "/dashboard"} onClick={onClose} className="mx-2 mb-4 mt-4 flex h-[54px] flex-col justify-center">
+      <Link href={isStaff ? "/orders/new" : "/dashboard"} onClick={onClose} className="mx-2 mb-4 mt-4 flex h-[54px] flex-col items-center justify-center">
         <span className="text-[37px] font-bold leading-none tracking-[-0.055em] text-[#ba5535]">iced.</span>
         <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.17em] text-[#70584c]">TEA HOUSE</span>
       </Link>
