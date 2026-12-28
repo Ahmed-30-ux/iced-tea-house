@@ -188,8 +188,8 @@ export function NewOrderClient({
 
   const sendAdjustment = async () => {
     const pct = Number(adjustPercent);
-    if (!Number.isFinite(pct) || pct <= 20 || pct >= 100) {
-      toast.error("Enter a percentage above 20 and below 100");
+    if (!Number.isFinite(pct) || pct <= 25 || pct >= 100) {
+      toast.error("Enter a percentage above 25 and below 100");
       return;
     }
     if (!adjustReason.trim()) {
@@ -203,6 +203,13 @@ export function NewOrderClient({
       setDiscountPending(false);
       setAdjustmentOpen(false);
       toast.success(`Discount ${pct}% approved by ${staffName}`);
+    } else if (!canAuthorize && pct <= 25) {
+      setDiscountMode("percent");
+      setDiscount(pct);
+      setApprovedBy(staffName);
+      setDiscountPending(false);
+      setAdjustmentOpen(false);
+      toast.success(`Discount ${pct}% applied`);
     } else {
       const res = await requestDiscountApprovalAction({
         percent: pct,
@@ -226,7 +233,7 @@ export function NewOrderClient({
     const name = cupName.trim();
     if (!name) { setCupError("Enter a name for the cup"); return; }
     if (name.length > 40 || !/^[\p{L}\p{N}\s'._-]+$/u.test(name)) { setCupError("Use a short printable name"); return; }
-    if (discount > 20 && !approvedBy) { toast.error("Above 20% discount requires approval"); return; }
+    if (discount > 25 && !approvedBy) { toast.error("Above 25% discount requires approval"); return; }
     if (shortfall && complete) { toast.error("Cash received is less than total"); return; }
     submitLock.current = true;
     setSubmitting(true);
