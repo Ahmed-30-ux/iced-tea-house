@@ -99,14 +99,13 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
               <TableHead>Items</TableHead>
               <TableHead>Payment</TableHead>
               <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead className="text-right">Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="py-12 text-center text-[#806a5f]">No orders match your search</TableCell>
+                <TableCell colSpan={7} className="py-12 text-center text-[#806a5f]">No orders match your search</TableCell>
               </TableRow>
             )}
             {filtered.map((o) => (
@@ -131,7 +130,6 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
                   </div>
                 </TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{o.isComplimentary ? "FREE" : formatCurrency(o.total)}</TableCell>
-                <TableCell><OrderStatusBadge status={o.status} /></TableCell>
                 <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(o.orderDate)}</TableCell>
               </TableRow>
             ))}

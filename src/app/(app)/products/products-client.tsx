@@ -27,7 +27,6 @@ type Row = {
   largePrice: number | null;
   costPrice: number;
   currentStock: number;
-  reorderLevel: number;
   status: string;
   productCount: number;
 };
@@ -106,12 +105,8 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
           <Input id="costPrice" name="costPrice" type="number" step="0.01" min="0" required defaultValue={editing?.costPrice ?? ""} />
         </div>
         <div>
-          <Label htmlFor="reorderLevel">Reorder level</Label>
-          <Input id="reorderLevel" name="reorderLevel" type="number" step="0.01" min="0" defaultValue={editing?.reorderLevel ?? 0} />
-        </div>
-        <div>
-          <Label htmlFor="supplier">Supplier</Label>
-          <Input id="supplier" name="supplier" placeholder="TeaCo Pakistan" />
+          <Label htmlFor="imageUrl">Image URL (optional)</Label>
+          <Input id="imageUrl" name="imageUrl" placeholder="https://..." defaultValue={editing?.imageUrl ?? ""} />
         </div>
         {!editing && (
           <div>
@@ -199,7 +194,7 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                     <TableCell className="text-center">
                       <div className="flex flex-col items-center gap-0.5">
                         <span className="font-medium tabular-nums">{formatNumber(p.currentStock)}</span>
-                        <StockStatusBadge current={p.currentStock} reorder={p.reorderLevel} />
+                        <StockStatusBadge current={p.currentStock} />
                       </div>
                     </TableCell>
                     <TableCell>

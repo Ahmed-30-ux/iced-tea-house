@@ -43,7 +43,7 @@ export function PurchaseStatusBadge({ status }: { status: string }) {
   return <Badge variant={s.variant}>{s.label}</Badge>;
 }
 
-export function StockStatusBadge({ current, reorder }: { current: number; reorder: number }) {
+export function StockStatusBadge({ current, reorder = 0 }: { current: number; reorder?: number }) {
   if (current <= 0) return <Badge variant="danger">Out of stock</Badge>;
   if (reorder > 0 && current <= reorder) return <Badge variant="warning">Low stock</Badge>;
   return <Badge variant="success">In stock</Badge>;

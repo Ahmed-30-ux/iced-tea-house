@@ -32,6 +32,8 @@ const statusBadgeVariant: Record<string, "success" | "warning" | "secondary" | "
 export function ReportsClient({ data, activeRange }: { data: ReportsData; activeRange: string }) {
   const [tab, setTab] = useState("daily");
   const [exporting, setExporting] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const getCsv = (rows: Record<string, any>[], filename: string) => {
     if (!rows.length) {
@@ -74,16 +76,23 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
           {ranges.map((r) => (
             <a
               key={r.key}
-              href={r.key === "custom" ? "/reports" : `/reports?range=${r.key}`}
+              href={r.key === "custom" ? `/reports?range=custom` : `/reports?range=${r.key}`}
               className={cn(
                 "rounded-md px-3 py-1 text-xs font-medium transition-all",
-                activeRange === r.key && !(r.key === "custom") ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]"
+                activeRange === r.key ? "bg-white text-[#31211a] shadow-sm" : "text-[#806a5f] hover:text-[#5a4339]"
               )}
             >
               {r.label}
             </a>
           ))}
         </div>
+        {activeRange === "custom" && (
+          <div className="flex items-center gap-2">
+            <Input type="datetime-local" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-40 text-xs" />
+            <Input type="datetime-local" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-40 text-xs" />
+            <Button size="sm" onClick={() => window.location.href = `/reports?range=custom&from=${fromDate}&to=${toDate}`}>Apply</Button>
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={downloadPdf} disabled={exporting}>
             {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}

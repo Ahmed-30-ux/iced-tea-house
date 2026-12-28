@@ -66,7 +66,6 @@ export function SettingsClient({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
       <div className="lg:col-span-1">
         <div className="space-y-1 rounded-xl border border-[#e6cfc0] bg-white p-2">
-          <SettingTab active={tab === "business"} onClick={() => setTab("business")} icon={<Building2 className="h-4 w-4" />} label="Business Information" />
           <SettingTab active={tab === "team"} onClick={() => setTab("team")} icon={<Users className="h-4 w-4" />} label="Team & Roles" />
           <SettingTab active={tab === "categories"} onClick={() => setTab("categories")} icon={<FolderTree className="h-4 w-4" />} label="Product Categories" />
           <SettingTab active={tab === "locations"} onClick={() => setTab("locations")} icon={<MapPin className="h-4 w-4" />} label="Locations" />
@@ -77,7 +76,6 @@ export function SettingsClient({
       </div>
 
       <div className="lg:col-span-3">
-        {tab === "business" && <BusinessSettings business={business} setBusy={setBusy} busy={busy} />}
         {tab === "team" && (
           <TeamSettings users={users} setBusy={setBusy} busy={busy} onAdd={() => setAddUserOpen(true)} />
         )}
@@ -121,7 +119,6 @@ export function SettingsClient({
               <Label htmlFor="user-role">Role</Label>
               <Select id="user-role" name="role" defaultValue="STAFF">
                 <option value="STAFF">Staff — orders and products</option>
-                <option value="MANAGER">Manager — operations and finance</option>
                 <option value="OWNER">Owner — full access</option>
               </Select>
             </div>

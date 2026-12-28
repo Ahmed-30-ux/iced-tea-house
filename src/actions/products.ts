@@ -19,8 +19,7 @@ export async function createProductAction(prevState: any, formData: FormData) {
       sellingPrice: num(formData.get("sellingPrice")),
       largePrice: formData.get("largePrice") ? num(formData.get("largePrice")) : null,
       costPrice: num(formData.get("costPrice")),
-      reorderLevel: num(formData.get("reorderLevel")),
-      supplier: String(formData.get("supplier") ?? "") || null,
+      imageUrl: String(formData.get("imageUrl") ?? "") || null,
       openingStock: num(formData.get("openingStock")),
     });
     return ok(product);
@@ -41,8 +40,7 @@ export async function updateProductAction(prevState: any, formData: FormData) {
       sellingPrice: num(formData.get("sellingPrice")),
       largePrice: formData.get("largePrice") ? num(formData.get("largePrice")) : null,
       costPrice: num(formData.get("costPrice")),
-      reorderLevel: num(formData.get("reorderLevel")),
-      supplier: String(formData.get("supplier") ?? "") || null,
+      imageUrl: String(formData.get("imageUrl") ?? "") || null,
       status: String(formData.get("status") ?? "") || undefined,
     });
     return ok(product);

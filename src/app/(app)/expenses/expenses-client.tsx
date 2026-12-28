@@ -181,10 +181,6 @@ export function ExpensesClient({
               <Label htmlFor="exp-amount">Amount</Label>
               <Input id="exp-amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00" />
             </div>
-            <div>
-              <Label htmlFor="exp-notes">Notes</Label>
-              <Input id="exp-notes" name="notes" placeholder="Optional" />
-            </div>
             <DialogFooter className="px-0">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={busy}>

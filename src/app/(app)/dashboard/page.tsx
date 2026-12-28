@@ -32,6 +32,10 @@ export default async function DashboardPage() {
   ]);
 
   const drinksSold = todayOrders.reduce((s, o) => s + o.items.reduce((a, i) => a + i.quantity, 0), 0);
+  const productCounts: Record<string, number> = {};
+  todayOrders.forEach(o => o.items.forEach(i => productCounts[i.productName] = (productCounts[i.productName] || 0) + i.quantity));
+  const topProducts = Object.entries(productCounts).sort(([, a], [, b]) => b - a).slice(0, 3);
+  
   const netSales = data.kpis.todaySales;
   const hours = Array.from({ length: 11 }, (_, i) => i + 11);
   const hourly = hours.map((h) => ({
@@ -108,17 +112,13 @@ export default async function DashboardPage() {
         </section>
 
         <section className="rounded-[12px] border border-[#e6cfc0] bg-[#fffbf7] p-4">
-          <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.025em] text-[#31211a]">Payment breakdown</h2>
+          <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.025em] text-[#31211a]">Top 3 products</h2>
           <div className="mt-3 space-y-3">
-            {paymentRows.map((r) => (
-              <div key={r.key} className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span className="text-[#70584c]">{r.label}</span>
-                  <span className="tabular-nums font-semibold text-[#31211a]">{formatCurrency(r.amount)}</span>
-                </div>
-                <div className="h-[9px] overflow-hidden rounded-[3px] bg-[#f8e3d6]">
-                  <div className="h-full rounded-[3px] bg-[#b9522e]" style={{ width: `${(r.amount / paymentTotal) * 100}%` }} />
-                </div>
+            {topProducts.length === 0 && <p className="py-4 text-center text-sm text-[#a3897b]">No sales yet</p>}
+            {topProducts.map(([name, count], i) => (
+              <div key={name} className="flex justify-between text-sm">
+                <span className="text-[#70584c]">{i + 1}. {name}</span>
+                <span className="font-semibold text-[#31211a]">{count} sold</span>
               </div>
             ))}
           </div>

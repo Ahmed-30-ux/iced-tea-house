@@ -422,8 +422,7 @@ export async function createProduct(params: {
   sellingPrice: number;
   largePrice?: number | null;
   costPrice: number;
-  reorderLevel?: number;
-  supplier?: string | null;
+  imageUrl?: string | null;
   openingStock?: number;
 }) {
   const businessId = requireBusiness(params.session);
@@ -436,8 +435,7 @@ export async function createProduct(params: {
       sellingPrice: params.sellingPrice,
       largePrice: params.largePrice ?? null,
       costPrice: params.costPrice,
-      reorderLevel: params.reorderLevel ?? 0,
-      supplier: params.supplier || null,
+      imageUrl: params.imageUrl || null,
       currentStock: params.openingStock ?? 0,
     },
   });
@@ -471,8 +469,7 @@ export async function updateProduct(params: {
   sellingPrice: number;
   largePrice?: number | null;
   costPrice: number;
-  reorderLevel?: number;
-  supplier?: string | null;
+  imageUrl?: string | null;
   status?: string;
 }) {
   const businessId = requireBusiness(params.session);
@@ -488,8 +485,7 @@ export async function updateProduct(params: {
       sellingPrice: params.sellingPrice,
       largePrice: params.largePrice ?? null,
       costPrice: params.costPrice,
-      reorderLevel: params.reorderLevel ?? 0,
-      supplier: params.supplier || null,
+      imageUrl: params.imageUrl || existing.imageUrl,
       status: (params.status as any) ?? existing.status,
     },
   });
