@@ -27,6 +27,7 @@ type Row = {
   largePrice: number | null;
   costPrice: number;
   currentStock: number;
+  imageUrl?: string | null;
   status: string;
   productCount: number;
 };

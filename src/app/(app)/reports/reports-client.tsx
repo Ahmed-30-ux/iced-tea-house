@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Download, Loader2, FileDown } from "lucide-react";
 import { formatCurrency, formatNumber, formatDateTime, cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { exportReportToPdf } from "@/lib/pdf-export";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
