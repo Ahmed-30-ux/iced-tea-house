@@ -188,43 +188,16 @@ export function NewOrderClient({
 
   const sendAdjustment = async () => {
     const pct = Number(adjustPercent);
-    if (!Number.isFinite(pct) || pct <= 25 || pct >= 100) {
-      toast.error("Enter a percentage above 25 and below 100");
+    if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) {
+      toast.error("Enter a percentage between 1 and 99");
       return;
     }
-    if (!adjustReason.trim()) {
-      toast.error("A reason is required");
-      return;
-    }
-    if (canAuthorize) {
-      setDiscountMode("percent");
-      setDiscount(pct);
-      setApprovedBy(staffName);
-      setDiscountPending(false);
-      setAdjustmentOpen(false);
-      toast.success(`Discount ${pct}% approved by ${staffName}`);
-    } else if (!canAuthorize && pct <= 25) {
-      setDiscountMode("percent");
-      setDiscount(pct);
-      setApprovedBy(staffName);
-      setDiscountPending(false);
-      setAdjustmentOpen(false);
-      toast.success(`Discount ${pct}% applied`);
-    } else {
-      const res = await requestDiscountApprovalAction({
-        percent: pct,
-        reason: adjustReason,
-        customerName: cupName.trim() || undefined,
-        itemsSummary: cart.map((i) => `${i.quantity}x ${i.name}`).join(", "),
-      });
-      if (!res.ok) {
-        toast.error(res.error ?? "Could not send request");
-        return;
-      }
-      setDiscountPending(true);
-      setAdjustmentOpen(false);
-      toast.message("Adjustment request sent", { description: "Owner notified. Save is blocked until approved." });
-    }
+    setDiscountMode("percent");
+    setDiscount(pct);
+    setApprovedBy(staffName);
+    setDiscountPending(false);
+    setAdjustmentOpen(false);
+    toast.success(`Discount ${pct}% applied`);
   };
 
   const submit = async (complete: boolean) => {
@@ -233,7 +206,6 @@ export function NewOrderClient({
     const name = cupName.trim();
     if (!name) { setCupError("Enter a name for the cup"); return; }
     if (name.length > 40 || !/^[\p{L}\p{N}\s'._-]+$/u.test(name)) { setCupError("Use a short printable name"); return; }
-    if (discount > 25 && !approvedBy) { toast.error("Above 25% discount requires approval"); return; }
     if (shortfall && complete) { toast.error("Cash received is less than total"); return; }
     submitLock.current = true;
     setSubmitting(true);
@@ -250,7 +222,6 @@ export function NewOrderClient({
     form.append("source", "WALK_IN");
     const notes = [
       "Cup: " + name,
-      approvedBy ? `Discount ${discount}% approved by ${approvedBy}` : null,
     ].filter(Boolean).join(" | ");
     form.append("notes", notes);
     for (const item of cart) {

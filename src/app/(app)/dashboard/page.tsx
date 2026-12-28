@@ -59,7 +59,6 @@ export default async function DashboardPage() {
   const metrics = [
     { label: "Drinks sold today", value: String(drinksSold), icon: CupSoda, href: "/reports" },
     { label: "Net sales today", value: formatCurrency(netSales), icon: CircleDollarSign, href: "/reports" },
-    { label: "Pending approvals", value: String(pending), icon: ClipboardCheck, href: "/orders" },
   ];
 
   return (
