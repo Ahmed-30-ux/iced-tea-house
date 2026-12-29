@@ -44,7 +44,8 @@ export function FinanceClient({
 
   const filtered = useMemo(() => {
     return initialLedger.filter((t) => {
-      if (!showExpenses && t.type === "EXPENSE") return false;
+      const isEventExpense = t.type === "EXPENSE" && (t.category ?? "").startsWith("Event · ");
+      if (!showExpenses && t.type === "EXPENSE" && !isEventExpense) return false;
       if (!showPurchases && t.type === "PURCHASE") return false;
       const matchesType = typeFilter === "ALL" || t.type === typeFilter;
       const matchesMethod = methodFilter === "ALL" || (t.paymentMethod ?? "CASH") === methodFilter;

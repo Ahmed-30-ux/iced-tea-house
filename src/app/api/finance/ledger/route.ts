@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
   const ledger = await getLedger(businessId, { type: type || undefined, method: method || undefined });
 
   const filtered = ledger.filter((t) => {
-    if (!archived.expensesEnabled && t.type === "EXPENSE") return false;
+    const isEventExpense = t.type === "EXPENSE" && (t.category ?? "").startsWith("Event · ");
+    if (!archived.expensesEnabled && t.type === "EXPENSE" && !isEventExpense) return false;
     if (!archived.stockAndPurchasesEnabled && t.type === "PURCHASE") return false;
     const d = new Date(t.date);
     if (from && d < new Date(from + "T00:00:00")) return false;

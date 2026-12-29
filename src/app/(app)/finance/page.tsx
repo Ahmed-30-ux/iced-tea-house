@@ -48,9 +48,17 @@ export default async function FinancePage({
   const eventExpenses = eventDays.reduce((sum, day) => sum + day.expenses.reduce((daySum, expense) => daySum + expense.amount, 0), 0);
   const eventGrossProfit = eventDays.reduce((sum, day) => sum + day.orders.reduce((daySum, order) => daySum + order.grossProfit, 0), 0);
 
-  const balance = await prisma.financialTransaction.findFirst({
-    where: { businessId: session.businessId },
-    orderBy: { date: "desc" },
+  const ledger = await getLedger(session.businessId);
+  const relevantLedger = ledger.filter((transaction) => {
+    const isEventExpense = transaction.type === "EXPENSE" && (transaction.category ?? "").startsWith("Event · ");
+    if (!archivedSections.expensesEnabled && transaction.type === "EXPENSE" && !isEventExpense) return false;
+    if (!archivedSections.stockAndPurchasesEnabled && transaction.type === "PURCHASE") return false;
+    return true;
+  });
+  let visibleBalance = 0;
+  const visibleLedger = relevantLedger.map((transaction) => {
+    visibleBalance = Math.round((visibleBalance + transaction.moneyIn - transaction.moneyOut) * 100) / 100;
+    return { ...transaction, balance: visibleBalance };
   });
 
   const cards = [
@@ -117,15 +125,15 @@ export default async function FinancePage({
       <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6cfc0] bg-white px-5 py-4">
         <div>
           <p className="text-sm font-medium text-[#806a5f]">Running Cash / Bank Balance</p>
-          <p className="text-2xl font-bold tabular-nums text-[#31211a]">{formatCurrency(balance?.balance ?? 0)}</p>
+          <p className="text-2xl font-bold tabular-nums text-[#31211a]">{formatCurrency(visibleBalance)}</p>
         </div>
         <p className="text-xs text-[#a3897b]">Latest balance across all ledger entries</p>
       </div>
 
       <FinanceClient
         businessId={session.businessId}
-        initialBalance={balance?.balance ?? 0}
-        initialLedger={(await getLedger(session.businessId)).map((t) => ({ ...t, date: t.date.toISOString() }))}
+        initialBalance={visibleBalance}
+        initialLedger={visibleLedger.map((t) => ({ ...t, date: t.date.toISOString() }))}
         showExpenses={archivedSections.expensesEnabled}
         showPurchases={archivedSections.stockAndPurchasesEnabled}
       />
