@@ -368,7 +368,7 @@ export function NewOrderClient({
             )}
           </div>
 
-          <div className="min-h-[180px] max-h-[240px] flex-none overflow-y-auto">
+          <div className="min-h-[180px]">
             {cart.length === 0 ? (
               <div className="py-9 text-center text-sm text-[#806a5f]">Tap a drink to add it to the order</div>
             ) : (
