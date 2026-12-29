@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Search } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { toggleProductSoldOutAction } from "@/actions/products";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type MenuItem = {
   id: string;
@@ -21,20 +22,26 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("All");
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<{ item: MenuItem; soldOut: boolean } | null>(null);
 
   const filtered = items.filter(
     (i) => (cat === "All" || i.category === cat) && i.name.toLowerCase().includes(query.toLowerCase())
   );
 
-  const toggle = async (item: MenuItem) => {
-    const soldOut = item.status !== "INACTIVE";
-    if (!confirm(soldOut ? "Mark " + item.name + " as sold out?" : "Restore " + item.name + " to the menu?")) return;
+  const toggle = (item: MenuItem) => {
+    setConfirmation({ item, soldOut: item.status !== "INACTIVE" });
+  };
+
+  const confirmToggle = async () => {
+    if (!confirmation) return;
+    const { item, soldOut } = confirmation;
     setBusy(item.id);
     const res = await toggleProductSoldOutAction(item.id, soldOut);
     setBusy(null);
     if (res.ok) {
       setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status: soldOut ? "INACTIVE" : "ACTIVE" } : x)));
       toast.success(soldOut ? item.name + " marked sold out" : item.name + " restored");
+      setConfirmation(null);
     } else {
       toast.error(res.error);
     }
@@ -106,6 +113,33 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
         })}
         {filtered.length === 0 && <p className="col-span-full py-12 text-center text-sm text-[#70584c]">No matching drinks</p>}
       </div>
+      <Dialog open={confirmation !== null} onOpenChange={(open) => !open && setConfirmation(null)}>
+        {confirmation && (
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{confirmation.soldOut ? "Mark drink as sold out?" : "Restore drink to the menu?"}</DialogTitle>
+              <DialogDescription>
+                {confirmation.soldOut
+                  ? `${confirmation.item.name} will be marked sold out and staff can’t add it to an order.`
+                  : `${confirmation.item.name} will be available to add to orders again.`}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <button type="button" onClick={() => setConfirmation(null)} disabled={busy !== null} className="h-9 rounded-lg border border-[#dcc3b2] px-4 text-sm font-medium text-[#5a4339] hover:bg-[#fbf5ee] disabled:opacity-50">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmToggle}
+                disabled={busy !== null}
+                className="h-9 rounded-lg bg-[#a83f21] px-4 text-sm font-semibold text-white hover:bg-[#90361d] disabled:opacity-60"
+              >
+                {busy ? "Saving..." : confirmation.soldOut ? "Mark sold out" : "Restore drink"}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
