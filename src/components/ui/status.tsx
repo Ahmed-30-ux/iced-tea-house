@@ -2,12 +2,10 @@ import { Badge } from "@/components/ui/badge";
 
 export function OrderStatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; variant: "info" | "secondary" | "warning" | "success" | "default" | "danger" | "violet" }> = {
-    PENDING: { label: "Pending", variant: "warning" },
-    CONFIRMED: { label: "Confirmed", variant: "info" },
-    PREPARING: { label: "Preparing", variant: "info" },
-    READY: { label: "Ready", variant: "violet" },
     COMPLETED: { label: "Completed", variant: "success" },
     CANCELLED: { label: "Cancelled", variant: "danger" },
+    ORDER_REFUND: { label: "Order Refund", variant: "warning" },
+    RETURNED: { label: "Returned", variant: "info" },
   };
   const s = map[status] ?? { label: status, variant: "secondary" as const };
   return <Badge variant={s.variant}>{s.label}</Badge>;

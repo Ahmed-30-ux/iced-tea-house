@@ -231,24 +231,18 @@ Staff taps [New Order]
 │  Card fee (2.5%):   PKR 16              │
 │  TOTAL:             PKR 666              │
 │                                           │
-│  [Save Pending]  [Complete Sale]          │
+│  [Save & Print]                           │
 └─────────────────────────────────────────┘</div>
 
     <h3>Step 2: Order Processing</h3>
     <div class="flow">
-┌─────────┐    ┌───────────┐    ┌───────────┐    ┌─────────┐    ┌───────────┐
-│ PENDING │ →  │ CONFIRMED │ →  │ PREPARING │ →  │  READY  │ →  │ COMPLETED │
-└─────────┘    └───────────┘    └───────────┘    └─────────┘    └───────────┘
-     │              │                │                │
-     └──────────────┴────────────────┴────────────────┘
-                              │
-                              ▼
-                     ┌─────────────┐
-                     │ CANCELLED   │
-                     │ (reverses   │
-                     │  inventory  │
-                     │  + finance) │
-                     └─────────────┘</div>
+                      ┌───────────┐
+                      │ COMPLETED │
+                      └─────┬─────┘
+                            ├──→ ORDER_REFUND (Order Refund)
+                            ├──→ RETURNED     (Returned)
+                            └──→ CANCELLED    (Cancelled)
+              (all three reverse inventory + finance)</div>
 
     <h3>Step 3: What Happens Automatically on Completion</h3>
     <table>
@@ -276,7 +270,7 @@ Staff taps [New Order]
 │  Source: Walk-in               │     │  □ Peach Oolong × 1            │
 │  ★ PR / COMPLIMENTARY          │     │    ⚠ LESS SUGAR               │
 │───────────────────────────────│     │───────────────────────────────│
-│  Mango Tea      × 2   400     │     │  Status: PREPARING             │
+│  Mango Tea      × 2   400     │     │  Status: COMPLETED             │
 │    ↳ Extra ice, no boba        │     └───────────────────────────────┘
 │  Peach Oolong   × 1   250     │
 │    ↳ Less sugar                │

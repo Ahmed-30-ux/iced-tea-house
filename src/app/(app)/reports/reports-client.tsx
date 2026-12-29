@@ -21,13 +21,11 @@ const ranges = [
   { key: "custom", label: "Custom" },
 ];
 
-const statusBadgeVariant: Record<string, "success" | "warning" | "secondary" | "neutral"> = {
-  PENDING: "warning",
-  CONFIRMED: "secondary",
-  PREPARING: "secondary",
-  READY: "success",
+const statusBadgeVariant: Record<string, "success" | "warning" | "info" | "neutral"> = {
   COMPLETED: "success",
   CANCELLED: "neutral",
+  ORDER_REFUND: "warning",
+  RETURNED: "info",
 };
 
 export function ReportsClient({ data, activeRange }: { data: ReportsData; activeRange: string }) {
@@ -129,7 +127,7 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
             description={`${formatNumber(dailyReport.totalOrders)} orders in this period, all statuses`}
             action={<CSVButton onClick={() => getCsv(dailyReport.orders.map((o) => ({ order: o.orderNumber, date: formatDateTime(o.date), customer: o.customer, type: o.type, items: o.itemCount, total: o.total, payment: o.paymentStatus, status: o.status })), "daily-report")} />}
           >
-            <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {dailyReport.statusSummary.map((s) => (
                 <div key={s.status} className="rounded-xl border border-[#e6cfc0] bg-white p-3 text-center">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-[#a3897b]">{s.status.toLowerCase()}</p>
@@ -144,12 +142,10 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               <TableHeader>
                 <TableRow>
                   <TableHead>Day</TableHead>
-                  <TableHead className="text-center">Pending</TableHead>
-                  <TableHead className="text-center">Confirmed</TableHead>
-                  <TableHead className="text-center">Preparing</TableHead>
-                  <TableHead className="text-center">Ready</TableHead>
                   <TableHead className="text-center">Completed</TableHead>
                   <TableHead className="text-center">Cancelled</TableHead>
+                  <TableHead className="text-center">Order Refund</TableHead>
+                  <TableHead className="text-center">Returned</TableHead>
                   <TableHead className="text-center">Total</TableHead>
                   <TableHead className="text-right">Sales</TableHead>
                 </TableRow>
@@ -158,12 +154,10 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
                 {dailyReport.rows.map((d) => (
                   <TableRow key={d.date}>
                     <TableCell className="font-medium text-[#5a4339]">{d.label}</TableCell>
-                    <TableCell className="text-center tabular-nums">{d.pending}</TableCell>
-                    <TableCell className="text-center tabular-nums">{d.confirmed}</TableCell>
-                    <TableCell className="text-center tabular-nums">{d.preparing}</TableCell>
-                    <TableCell className="text-center tabular-nums">{d.ready}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.completed}</TableCell>
                     <TableCell className="text-center tabular-nums">{d.cancelled}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.orderRefund}</TableCell>
+                    <TableCell className="text-center tabular-nums">{d.returned}</TableCell>
                     <TableCell className="text-center font-semibold tabular-nums text-[#3d2b23]">{d.totalOrders}</TableCell>
                     <TableCell className="text-right tabular-nums text-[#a83f21]">{formatCurrency(d.sales)}</TableCell>
                   </TableRow>

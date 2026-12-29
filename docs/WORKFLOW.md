@@ -198,12 +198,9 @@ Staff selects "New Order"
              │
              ▼
 ┌─────────────────────────────────┐
-│  STEP 5: Save or Complete       │
+│  STEP 5: Complete Sale          │
 │                                 │
-│  [Save Pending]                 │
-│  → Order saved, inventory held  │
-│                                 │
-│  [Complete Sale]                │
+│  [Save & Print]                 │
 │  → Inventory deducted           │
 │  → Revenue recorded             │
 │  → COGS calculated              │
@@ -215,17 +212,13 @@ Staff selects "New Order"
 #### Order Status Flow
 
 ```
-┌─────────┐    ┌───────────┐    ┌───────────┐    ┌─────────┐    ┌───────────┐
-│ PENDING │ →  │ CONFIRMED │ →  │ PREPARING │ →  │  READY  │ →  │ COMPLETED │
-└─────────┘    └───────────┘    └───────────┘    └─────────┘    └───────────┘
-     │              │                │                │
-     │              │                │                │
-     └──────────────┴────────────────┴────────────────┘
-                              │
-                              ▼
-                     ┌─────────────┐
-                     │ CANCELLED   │
-                     └─────────────┘
+┌───────────┐
+│ COMPLETED │
+└─────┬─────┘
+      ├──→ ORDER_REFUND (Order Refund)
+      ├──→ RETURNED     (Returned)
+      └──→ CANCELLED    (Cancelled)
+  All three reverse inventory + record refund outflow
 ```
 
 #### PR / Complimentary Orders
@@ -315,7 +308,7 @@ Two receipts are generated for every order:
 │  □ Peach Oolong × 1            │
 │    ⚠ LESS SUGAR               │
 │───────────────────────────────│
-│  Status: PREPARING             │
+│  Status: COMPLETED             │
 └───────────────────────────────┘
 ```
 

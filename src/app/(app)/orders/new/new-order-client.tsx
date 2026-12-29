@@ -200,13 +200,13 @@ export function NewOrderClient({
     toast.success(`Discount ${pct}% applied`);
   };
 
-  const submit = async (complete: boolean) => {
+  const submit = async () => {
     if (!cart.length) { toast.error("Add at least one item to the order"); return; }
     if (submitLock.current) return;
     const name = cupName.trim();
     if (!name) { setCupError("Enter a name for the cup"); return; }
     if (name.length > 40 || !/^[\p{L}\p{N}\s'._-]+$/u.test(name)) { setCupError("Use a short printable name"); return; }
-    if (shortfall && complete) { toast.error("Cash received is less than total"); return; }
+    if (shortfall) { toast.error("Cash received is less than total"); return; }
     submitLock.current = true;
     setSubmitting(true);
     const form = new FormData();
@@ -214,9 +214,9 @@ export function NewOrderClient({
     form.append("customerName", name);
     form.append("customerPhone", customerPhone.trim());
     form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
-    form.append("amountPaid", isComplimentary ? "0" : complete ? String(total) : "0");
-    form.append("paymentStatus", isComplimentary ? "PAID" : complete ? "PAID" : "UNPAID");
-    form.append("status", isComplimentary ? "COMPLETED" : complete ? "COMPLETED" : "PENDING");
+    form.append("amountPaid", isComplimentary ? "0" : String(total));
+    form.append("paymentStatus", "PAID");
+    form.append("status", "COMPLETED");
     form.append("orderType", "DINE_IN");
     form.append("isComplimentary", String(isComplimentary));
     form.append("source", "WALK_IN");
@@ -237,23 +237,21 @@ export function NewOrderClient({
     submitLock.current = false;
     if (res.ok) {
       const order = res.data as { id: string; orderNumber?: string; amountPaid?: number };
-      if (complete) {
-        printOrder({
-          orderNumber: String(order.orderNumber ?? ""),
-          dateTime: new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" }),
-          cashier: staffName,
-          cupName: name,
-          cart,
-          subtotal,
-          discountAmount,
-          cardFee,
-          total,
-          paymentMethod,
-          change,
-          isComplimentary,
-        });
-      }
-      toast.success(isComplimentary ? "Complimentary order recorded" : complete ? "Sale saved. Ready to print." : "Order saved as pending");
+      printOrder({
+        orderNumber: String(order.orderNumber ?? ""),
+        dateTime: new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" }),
+        cashier: staffName,
+        cupName: name,
+        cart,
+        subtotal,
+        discountAmount,
+        cardFee,
+        total,
+        paymentMethod,
+        change,
+        isComplimentary,
+      });
+      toast.success(isComplimentary ? "Complimentary order recorded" : "Sale saved. Ready to print.");
       setCart([]);
       setRemoved(null);
       setCupName("");
@@ -581,15 +579,12 @@ export function NewOrderClient({
             <button
               type="button"
               disabled={!canSave}
-              onClick={() => submit(true)}
+              onClick={() => submit()}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white transition-colors hover:bg-[#90361d] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" /> {submitting ? "Saving..." : "Save & Print"}
             </button>
-            <div className="flex items-center justify-between text-[11px] text-[#806a5f]">
-              <span>One tender. Save once, then print.</span>
-              <button type="button" disabled={!canSave} onClick={() => submit(false)} className="font-medium text-[#a83f21] hover:underline disabled:opacity-50">Save pending</button>
-            </div>
+            <p className="text-[11px] text-[#806a5f]">One tender. Save once, then print.</p>
           </div>
         </div>
       </aside>

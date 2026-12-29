@@ -197,7 +197,7 @@ async function main() {
 
       const paymentMethod = ["CASH", "CASH", "CASH", "CARD", "BANK_TRANSFER"][randomInt(0, 4)];
       const paymentStatus = isPaid ? "PAID" : randomInt(0, 1) === 0 ? "UNPAID" : "PARTIALLY_PAID";
-      const orderStatus = isCompleted ? "COMPLETED" : ["PENDING", "CONFIRMED", "PREPARING"][randomInt(0, 2)];
+      const orderStatus = isCompleted ? "COMPLETED" : ["CANCELLED", "ORDER_REFUND", "RETURNED"][randomInt(0, 2)];
       const customer = customers[randomInt(0, customers.length - 1)];
       const orderDate = randomDate(day + 1, day);
 

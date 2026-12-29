@@ -107,7 +107,7 @@ export async function createOrder(params: {
       orderNumber: generateNumber("ORD"),
       customerId: params.customerId || null,
       orderDate: params.orderDate ?? new Date(),
-      status: (params.status as any) ?? "PENDING",
+      status: (params.status as any) ?? "COMPLETED",
       paymentStatus: (paymentStatus as any) ?? "UNPAID",
       paymentMethod: (params.paymentMethod as any) || null,
       orderType: (params.orderType as any) ?? "DINE_IN",
@@ -154,6 +154,10 @@ export async function createOrder(params: {
 
   if (paymentStatus !== "PAID") {
     await notify(businessId, "unpaid_order", "Unpaid order", `Order ${order.orderNumber} is unpaid (${paymentStatus}).`);
+  }
+
+  if (order.status === "COMPLETED") {
+    await completeOrder({ session: params.session, orderId: order.id });
   }
 
   return order;
@@ -245,9 +249,10 @@ export async function completeOrder(params: { session: CreatedBy; orderId: strin
     include: { items: true, sales: true },
   });
   if (!order || order.businessId !== businessId) throw new Error("Order not found");
-  if (order.status === "CANCELLED" || order.status === "COMPLETED") {
+  if (order.status === "CANCELLED" || order.status === "ORDER_REFUND" || order.status === "RETURNED") {
     throw new Error(`Order is already ${order.status}`);
   }
+  if (order.status === "COMPLETED" || order.sales.length > 0) return;
 
   // 1. Deduct inventory per item + record movement
   let totalCogs = 0;
@@ -313,22 +318,35 @@ export async function completeOrder(params: { session: CreatedBy; orderId: strin
   await checkLowStock(businessId);
 }
 
+const REVERSED_ORDER_STATUSES = ["CANCELLED", "ORDER_REFUND", "RETURNED"] as const;
+type ReversedOrderStatus = (typeof REVERSED_ORDER_STATUSES)[number];
+
+const REVERSED_LABELS: Record<ReversedOrderStatus, string> = {
+  CANCELLED: "cancelled",
+  ORDER_REFUND: "refunded",
+  RETURNED: "returned",
+};
+
 /**
- * Cancel / refund an order: reverse inventory, record refund outflow.
+ * Reverse an order: restore inventory, record refund outflow, and mark the target status.
  */
-export async function cancelOrder(params: { session: CreatedBy; orderId: string; reason?: string }) {
+async function reverseOrder(params: {
+  session: CreatedBy;
+  orderId: string;
+  target: ReversedOrderStatus;
+  reason?: string;
+}) {
   const businessId = requireBusiness(params.session);
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
     include: { items: true },
   });
   if (!order || order.businessId !== businessId) throw new Error("Order not found");
-  if (order.status === "COMPLETED" || order.status === "PENDING" || order.status === "CANCELLED") {
-    // Only restore inventory if it was previously deducted (COMPLETED)
-    if (order.status === "CANCELLED") throw new Error("Order is already cancelled");
+  if ((REVERSED_ORDER_STATUSES as readonly string[]).includes(order.status)) {
+    throw new Error(`Order is already ${order.status}`);
   }
 
-  // 1. Restore inventory
+  // 1. Restore inventory if it was previously deducted (COMPLETED)
   if (order.status === "COMPLETED") {
     for (const item of order.items) {
       if (item.productId) {
@@ -349,7 +367,7 @@ export async function cancelOrder(params: { session: CreatedBy; orderId: string;
               balanceAfter: newStock,
               referenceType: "ORDER",
               referenceId: order.id,
-              notes: `Returned from cancelled order ${order.orderNumber}`,
+              notes: `Returned from ${REVERSED_LABELS[params.target]} order ${order.orderNumber}`,
               userId: params.session.id,
             },
           });
@@ -379,13 +397,20 @@ export async function cancelOrder(params: { session: CreatedBy; orderId: string;
     });
   }
 
-  // 3. Mark order cancelled
+  // 3. Mark the target status
   await prisma.order.update({
     where: { id: order.id },
-    data: { status: "CANCELLED", amountPaid: 0, paymentStatus: "UNPAID" },
+    data: { status: params.target, amountPaid: 0, paymentStatus: "UNPAID" },
   });
 
-  await writeAudit(businessId, params.session, "Order cancelled", "Order", order.id, `${order.orderNumber} cancelled.${params.reason ? ` Reason: ${params.reason}` : ""}`);
+  await writeAudit(businessId, params.session, "Order reversed", "Order", order.id, `${order.orderNumber} ${REVERSED_LABELS[params.target]}.${params.reason ? ` Reason: ${params.reason}` : ""}`);
+}
+
+/**
+ * Cancel / refund an order: reverse inventory, record refund outflow.
+ */
+export async function cancelOrder(params: { session: CreatedBy; orderId: string; reason?: string }) {
+  await reverseOrder({ ...params, target: "CANCELLED" });
 }
 
 export async function updateOrderStatus(params: {
@@ -405,6 +430,14 @@ export async function updateOrderStatus(params: {
   }
   if (target === "CANCELLED" && order.status !== "CANCELLED") {
     await cancelOrder({ session: params.session, orderId: order.id });
+    return;
+  }
+  if (target === "ORDER_REFUND" && order.status !== "ORDER_REFUND") {
+    await reverseOrder({ session: params.session, orderId: order.id, target: "ORDER_REFUND" });
+    return;
+  }
+  if (target === "RETURNED" && order.status !== "RETURNED") {
+    await reverseOrder({ session: params.session, orderId: order.id, target: "RETURNED" });
     return;
   }
 

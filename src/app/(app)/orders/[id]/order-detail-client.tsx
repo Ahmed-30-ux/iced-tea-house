@@ -45,7 +45,13 @@ type OrderData = {
   createdBy: string;
 };
 
-const statusFlow = ["PENDING", "CONFIRMED", "PREPARING", "READY", "COMPLETED", "CANCELLED"];
+const statusFlow = ["COMPLETED", "CANCELLED", "ORDER_REFUND", "RETURNED"];
+const statusLabels: Record<string, string> = {
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  ORDER_REFUND: "Order Refund",
+  RETURNED: "Returned",
+};
 
 export function OrderDetailClient({
   order,
@@ -59,7 +65,7 @@ export function OrderDetailClient({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState(order.total - order.amountPaid > 0 ? (order.total - order.amountPaid).toFixed(0) : "");
-  const terminal = order.status === "COMPLETED" || order.status === "CANCELLED";
+  const terminal = order.status === "CANCELLED" || order.status === "ORDER_REFUND" || order.status === "RETURNED";
 
   const run = async (key: string, fn: () => Promise<any>, success: string) => {
     setBusy(key);
@@ -205,7 +211,7 @@ export function OrderDetailClient({
           {statusFlow.filter((s) => s !== "COMPLETED" && s !== "CANCELLED").map((s) => (
             <button
               key={s}
-              onClick={() => run(`st-${s}`, () => setOrderStatusAction(order.id, s), `Order marked ${s.toLowerCase()}`)}
+              onClick={() => run(`st-${s}`, () => setOrderStatusAction(order.id, s), `Order marked ${statusLabels[s]}`)}
               className={cn(
                 "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                 order.status === s
@@ -213,7 +219,7 @@ export function OrderDetailClient({
                   : "border-[#e6cfc0] text-[#70584c] hover:border-[#d99b7d]"
               )}
             >
-              {s.charAt(0) + s.slice(1).toLowerCase()}
+              {statusLabels[s]}
             </button>
           ))}
           <div className="mx-2 hidden h-4 w-px bg-[#e6cfc0] sm:block" />

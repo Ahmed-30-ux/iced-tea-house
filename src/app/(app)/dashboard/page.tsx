@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ClipboardCheck, CircleDollarSign, CupSoda } from "lucide-react";
+import { ArrowRight, CircleDollarSign, CupSoda, RotateCcw, Undo2 } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getDashboardData } from "@/lib/analytics";
@@ -21,14 +21,15 @@ export default async function DashboardPage() {
 
   const from = startOfDay();
   const to = endOfDay();
-  const [data, todayOrders, pending] = await Promise.all([
+  const [data, todayOrders, refunds, returned] = await Promise.all([
     getDashboardData(session.businessId),
     prisma.order.findMany({
       where: { businessId: session.businessId, orderDate: { gte: from, lte: to }, status: { not: "CANCELLED" } },
       include: { items: true },
       orderBy: { orderDate: "desc" },
     }),
-    prisma.order.count({ where: { businessId: session.businessId, status: "PENDING" } }),
+    prisma.order.count({ where: { businessId: session.businessId, status: "ORDER_REFUND" } }),
+    prisma.order.count({ where: { businessId: session.businessId, status: "RETURNED" } }),
   ]);
 
   const drinksSold = todayOrders.reduce((s, o) => s + o.items.reduce((a, i) => a + i.quantity, 0), 0);
@@ -59,6 +60,8 @@ export default async function DashboardPage() {
   const metrics = [
     { label: "Drinks sold today", value: String(drinksSold), icon: CupSoda, href: "/reports" },
     { label: "Net sales today", value: formatCurrency(netSales), icon: CircleDollarSign, href: "/reports" },
+    { label: "Order Refund", value: String(refunds), icon: RotateCcw, href: "/orders?status=ORDER_REFUND" },
+    { label: "Returned", value: String(returned), icon: Undo2, href: "/orders?status=RETURNED" },
   ];
 
   return (
@@ -75,7 +78,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {metrics.map(({ label, value, icon: Icon, href }) => (
           <Link
             key={label}

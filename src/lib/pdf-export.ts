@@ -76,8 +76,8 @@ export function exportReportToPdf(data: ReportsData, tab: string, rangeLabel: st
       doc.text("Orders by Day & Status", 14, nextY);
       autoTable(doc, {
         startY: nextY + 4,
-        head: [["Day", "Pend", "Conf", "Prep", "Ready", "Done", "Canc", "Total", "Sales"]],
-        body: dailyReport.rows.map((d) => [d.label, String(d.pending), String(d.confirmed), String(d.preparing), String(d.ready), String(d.completed), String(d.cancelled), String(d.totalOrders), money(d.sales)]),
+        head: [["Day", "Done", "Canc", "Refund", "Returned", "Total", "Sales"]],
+        body: dailyReport.rows.map((d) => [d.label, String(d.completed), String(d.cancelled), String(d.orderRefund), String(d.returned), String(d.totalOrders), money(d.sales)]),
         headStyles: { fillColor: HEADER_COLOR, textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: LIGHT_BG },
         styles: { fontSize: 9 },

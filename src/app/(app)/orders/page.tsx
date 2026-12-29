@@ -129,14 +129,12 @@ export default async function OrdersPage({
         </Link>
       </PageHeader>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Pending", key: "PENDING" },
-          { label: "Confirmed", key: "CONFIRMED" },
-          { label: "Preparing", key: "PREPARING" },
-          { label: "Ready", key: "READY" },
           { label: "Completed", key: "COMPLETED" },
           { label: "Cancelled", key: "CANCELLED" },
+          { label: "Order Refund", key: "ORDER_REFUND" },
+          { label: "Returned", key: "RETURNED" },
         ].map((s) => (
           <Link
             key={s.key}

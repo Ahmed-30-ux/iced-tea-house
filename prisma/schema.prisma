@@ -150,7 +150,7 @@ model Order {
   orderNumber    String
   customerId     String?
   orderDate      DateTime     @default(now())
-  status         OrderStatus  @default(PENDING)
+  status         OrderStatus  @default(COMPLETED)
   paymentStatus  PaymentStatus @default(UNPAID)
   paymentMethod  PaymentMethod?
   orderType      OrderType    @default(DINE_IN)
@@ -177,12 +177,10 @@ model Order {
 }
 
 enum OrderStatus {
-  PENDING
-  CONFIRMED
-  PREPARING
-  READY
   COMPLETED
   CANCELLED
+  ORDER_REFUND
+  RETURNED
 }
 
 enum OrderType {

@@ -118,7 +118,7 @@ export async function getReportsData(businessId: string, range: ReportRange) {
   const salesByDay = Array.from(dayMap.values());
 
   // Daily report — every order regardless of status
-  const ORDER_STATUSES = ["PENDING", "CONFIRMED", "PREPARING", "READY", "COMPLETED", "CANCELLED"] as const;
+  const ORDER_STATUSES = ["COMPLETED", "CANCELLED", "ORDER_REFUND", "RETURNED"] as const;
   const statusSummary = ORDER_STATUSES.map((status) => {
     const matching = allOrders.filter((o) => o.status === status);
     return {
@@ -136,12 +136,10 @@ export async function getReportsData(businessId: string, range: ReportRange) {
     return {
       date: key,
       label: daySale.label,
-      pending: counts.PENDING,
-      confirmed: counts.CONFIRMED,
-      preparing: counts.PREPARING,
-      ready: counts.READY,
       completed: counts.COMPLETED,
       cancelled: counts.CANCELLED,
+      orderRefund: counts.ORDER_REFUND,
+      returned: counts.RETURNED,
       totalOrders: dayOrders.length,
       sales: Math.round(daySale.sales * 100) / 100,
       profit: Math.round(daySale.profit * 100) / 100,

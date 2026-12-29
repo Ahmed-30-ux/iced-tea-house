@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createOrder, completeOrder } from "@/lib/business";
+import { createOrder } from "@/lib/business";
 
 export async function POST(req: Request) {
   try {
@@ -23,15 +23,8 @@ export async function POST(req: Request) {
       if (staff) actingSession = { id: staff.id, name: staff.name, email: staff.email, role: staff.role as any, businessId: staff.businessId };
     }
 
-    const existing = await prisma.order.findFirst({ where: { businessId: session.businessId, notes: { contains: marker } }, select: { id: true, orderNumber: true, status: true } });
+    const existing = await prisma.order.findFirst({ where: { businessId: session.businessId, notes: { contains: marker } }, select: { id: true, orderNumber: true } });
     if (existing) {
-      if (existing.status === "PENDING" && payload.status === "COMPLETED") {
-        if (payload.paymentStatus || payload.paymentMethod || payload.amountPaid) {
-          await prisma.order.update({ where: { id: existing.id }, data: { paymentStatus: payload.paymentStatus || undefined, paymentMethod: payload.paymentMethod || undefined, amountPaid: Number(payload.amountPaid || 0) } });
-        }
-        await completeOrder({ session: actingSession, orderId: existing.id });
-        return NextResponse.json({ ok: true, completed: true, orderId: existing.id, orderNumber: existing.orderNumber });
-      }
       return NextResponse.json({ ok: true, duplicate: true, orderId: existing.id, orderNumber: existing.orderNumber });
     }
 
@@ -66,17 +59,13 @@ export async function POST(req: Request) {
       paymentMethod: payload.paymentMethod || null,
       paymentStatus: payload.paymentStatus || null,
       amountPaid: Number(payload.amountPaid || 0),
-      status: "PENDING",
+      status: "COMPLETED",
       notes: marker,
       orderType: payload.orderType || null,
       isComplimentary: !!payload.isComplimentary,
       source: payload.source || null,
       orderDate: body.createdAt ? new Date(body.createdAt) : undefined,
     });
-
-    if (payload.status === "COMPLETED") {
-      await completeOrder({ session: actingSession, orderId: order.id });
-    }
 
     return NextResponse.json({ ok: true, orderId: order.id, orderNumber: order.orderNumber });
   } catch (e: any) {
