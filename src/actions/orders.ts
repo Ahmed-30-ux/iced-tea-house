@@ -71,13 +71,22 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
       orderType: String(formData.get("orderType") ?? "") || null,
       isComplimentary: formData.get("isComplimentary") === "true",
       source: String(formData.get("source") ?? "") || null,
+      eventDayId: String(formData.get("eventDayId") ?? "") || null,
     };
 
     const parsed = createOrderSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid order");
 
     const customerId = await resolveCustomerId(session.businessId, parsed.data);
-    const order = await createOrder({ session, ...parsed.data, customerId, status: "COMPLETED" });
+    const eventDayId = String(formData.get("eventDayId") ?? "") || null;
+    if (eventDayId) {
+      const eventDay = await prisma.eventDay.findFirst({
+        where: { id: eventDayId, event: { businessId: session.businessId, isActive: true } },
+        select: { id: true },
+      });
+      if (!eventDay) return fail("Selected event day is no longer available");
+    }
+    const order = await createOrder({ session, ...parsed.data, customerId, eventDayId, status: "COMPLETED" });
     return ok(order);
   } catch (e) {
     return handleActionError(e);

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Loader2 } from "lucide-react";
-import { formatCurrency, formatNumber, cn } from "@/lib/utils";
+import { formatCurrency, cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { SearchInput, EmptyState } from "@/components/ui/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { StockStatusBadge } from "@/components/ui/status";
 import { createProductAction, updateProductAction } from "@/actions/products";
 
 type Row = {
@@ -26,7 +25,6 @@ type Row = {
   sellingPrice: number;
   largePrice: number | null;
   costPrice: number;
-  currentStock: number;
   imageUrl?: string | null;
   status: string;
   productCount: number;
@@ -109,12 +107,6 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
           <Label htmlFor="imageUrl">Image URL (optional)</Label>
           <Input id="imageUrl" name="imageUrl" placeholder="https://..." defaultValue={editing?.imageUrl ?? ""} />
         </div>
-        {!editing && (
-          <div>
-            <Label htmlFor="openingStock">Opening stock</Label>
-            <Input id="openingStock" name="openingStock" type="number" step="0.01" min="0" defaultValue={0} />
-          </div>
-        )}
         {editing && (
           <div>
             <Label htmlFor="status">Status</Label>
@@ -169,7 +161,6 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
                 <TableHead className="text-right">Margin</TableHead>
-                <TableHead className="text-center">Stock</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -192,12 +183,6 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                         {margin}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className="font-medium tabular-nums">{formatNumber(p.currentStock)}</span>
-                        <StockStatusBadge current={p.currentStock} />
-                      </div>
-                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={p.status === "ACTIVE" ? "success" : "neutral"}>{p.status.toLowerCase()}</Badge>
@@ -217,7 +202,7 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${editing.name}` : "Add Product"}</DialogTitle>
             <DialogDescription>
-              {editing ? "Adjust product details." : "Create a new product. Opening stock will be recorded as inventory."}
+              {editing ? "Adjust product details." : "Create a product for the menu."}
             </DialogDescription>
           </DialogHeader>
           {ProductForm}

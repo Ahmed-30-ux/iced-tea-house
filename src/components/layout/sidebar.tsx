@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   Boxes,
+  CalendarDays,
   LayoutDashboard,
   Receipt,
   ReceiptText,
@@ -31,6 +32,7 @@ const mainNav = [
   { label: "Expenses", href: "/expenses", icon: Receipt },
   { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Reports", href: "/reports", icon: BarChart3 },
+  { label: "Events", href: "/events", icon: CalendarDays },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

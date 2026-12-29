@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getLedger } from "@/lib/analytics";
+import { prisma } from "@/lib/prisma";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -13,10 +15,14 @@ export async function GET(req: NextRequest) {
   const method = req.nextUrl.searchParams.get("method") ?? undefined;
   const from = req.nextUrl.searchParams.get("from");
   const to = req.nextUrl.searchParams.get("to");
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true } });
+  const archived = getArchivedSections(business?.settings);
 
   const ledger = await getLedger(businessId, { type: type || undefined, method: method || undefined });
 
   const filtered = ledger.filter((t) => {
+    if (!archived.expensesEnabled && t.type === "EXPENSE") return false;
+    if (!archived.stockAndPurchasesEnabled && t.type === "PURCHASE") return false;
     const d = new Date(t.date);
     if (from && d < new Date(from + "T00:00:00")) return false;
     if (to && d > new Date(to + "T23:59:59")) return false;

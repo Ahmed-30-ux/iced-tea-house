@@ -56,6 +56,7 @@ export function NewOrderClient({
   staffName,
   cupHistory,
   phoneHistory,
+  eventDays,
 }: {
   products: Product[];
   categories: Category[];
@@ -64,6 +65,7 @@ export function NewOrderClient({
   staffName: string;
   cupHistory: Record<string, CupHistoryEntry>;
   phoneHistory: Record<string, PhoneHistoryEntry>;
+  eventDays: { id: string; name: string; eventName: string; date: string | null }[];
 }) {
   const router = useRouter();
   const [online, setOnline] = useState(true);
@@ -79,6 +81,7 @@ export function NewOrderClient({
   const [cupName, setCupName] = useState("");
   const [cupError, setCupError] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [eventDayId, setEventDayId] = useState("");
   const [cashReceived, setCashReceived] = useState<number>(0);
   const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
   const [adjustmentOpen, setAdjustmentOpen] = useState(false);
@@ -220,6 +223,7 @@ export function NewOrderClient({
     form.append("orderType", "DINE_IN");
     form.append("isComplimentary", String(isComplimentary));
     form.append("source", "WALK_IN");
+    form.append("eventDayId", eventDayId);
     const notes = [
       "Cup: " + name,
     ].filter(Boolean).join(" | ");
@@ -256,6 +260,7 @@ export function NewOrderClient({
       setRemoved(null);
       setCupName("");
       setCupError("");
+      setEventDayId("");
       setDiscount(0);
       setApprovedBy(null);
       setCashReceived(0);
@@ -449,6 +454,24 @@ export function NewOrderClient({
                 />
               </div>
             </div>
+            {eventDays.length > 0 && (
+              <div>
+                <label htmlFor="eventDay" className="mb-1 block text-xs font-medium text-[#70584c]">Event (optional)</label>
+                <select
+                  id="eventDay"
+                  value={eventDayId}
+                  onChange={(e) => setEventDayId(e.target.value)}
+                  className="h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none"
+                >
+                  <option value="">Regular order</option>
+                  {eventDays.map((day) => (
+                    <option key={day.id} value={day.id}>
+                      {day.eventName} · {day.name}{day.date ? ` · ${new Date(day.date).toLocaleDateString()}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {cupError && <p className="-mt-2 text-[11px] text-[#992f27]">{cupError}</p>}
             {(() => {
               const phoneKey = customerPhone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");

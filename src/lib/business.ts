@@ -75,6 +75,7 @@ export async function createOrder(params: {
   orderType?: string | null;
   isComplimentary?: boolean;
   source?: string | null;
+  eventDayId?: string | null;
   orderDate?: Date;
 }) {
   const businessId = requireBusiness(params.session);
@@ -114,6 +115,7 @@ export async function createOrder(params: {
       isComplimentary: params.isComplimentary ?? false,
       cardFee,
       source: (params.source as any) ?? "WALK_IN",
+      eventDayId: params.eventDayId || null,
       subtotal,
       discount,
       total,
@@ -688,6 +690,7 @@ export async function createExpense(params: {
   date?: Date;
   notes?: string | null;
   receiptUrl?: string | null;
+  eventDayId?: string | null;
 }) {
   const businessId = requireBusiness(params.session);
   const expense = await prisma.expense.create({
@@ -701,6 +704,7 @@ export async function createExpense(params: {
       date: params.date ?? new Date(),
       notes: params.notes,
       receiptUrl: params.receiptUrl,
+      eventDayId: params.eventDayId || null,
       userId: params.session.id,
     },
   });

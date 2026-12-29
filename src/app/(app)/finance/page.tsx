@@ -31,12 +31,22 @@ export default async function FinancePage({
 
   const rangeKey = sp.range ?? "month";
   const range = getRange(rangeKey);
-  const [metrics, accounts, business] = await Promise.all([
+  const [metrics, accounts, business, eventDays] = await Promise.all([
     getFinancialMetrics(session.businessId, range),
     getAccountsStatus(session.businessId),
     prisma.business.findUnique({ where: { id: session.businessId }, select: { settings: true } }),
+    prisma.eventDay.findMany({
+      where: { event: { businessId: session.businessId } },
+      include: {
+        orders: { where: { status: "COMPLETED" }, select: { total: true, grossProfit: true } },
+        expenses: { select: { amount: true } },
+      },
+    }),
   ]);
   const archivedSections = getArchivedSections(business?.settings);
+  const eventSales = eventDays.reduce((sum, day) => sum + day.orders.reduce((daySum, order) => daySum + order.total, 0), 0);
+  const eventExpenses = eventDays.reduce((sum, day) => sum + day.expenses.reduce((daySum, expense) => daySum + expense.amount, 0), 0);
+  const eventGrossProfit = eventDays.reduce((sum, day) => sum + day.orders.reduce((daySum, order) => daySum + order.grossProfit, 0), 0);
 
   const balance = await prisma.financialTransaction.findFirst({
     where: { businessId: session.businessId },
@@ -66,6 +76,22 @@ export default async function FinancePage({
           </div>
         ))}
       </div>
+
+      <section className="mb-6">
+        <h2 className="mb-2 text-sm font-semibold text-[#5a4339]">Event performance · all events</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { label: "Event sales", value: eventSales, color: "text-[#a83f21]" },
+            { label: "Event expenses", value: eventExpenses, color: "text-[#992f27]" },
+            { label: "Event profit after expenses", value: eventGrossProfit - eventExpenses, color: eventGrossProfit >= eventExpenses ? "text-[#205d3a]" : "text-[#992f27]" },
+          ].map((metric) => (
+            <div key={metric.label} className="rounded-xl border border-[#e6cfc0] bg-white p-4">
+              <p className="text-xs font-medium text-[#806a5f]">{metric.label}</p>
+              <p className={`mt-1 text-xl font-bold tabular-nums ${metric.color}`}>{formatCurrency(metric.value)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-xl border border-[#e8b49a] bg-[#fbe7d8]/60 p-4">
@@ -100,6 +126,8 @@ export default async function FinancePage({
         businessId={session.businessId}
         initialBalance={balance?.balance ?? 0}
         initialLedger={(await getLedger(session.businessId)).map((t) => ({ ...t, date: t.date.toISOString() }))}
+        showExpenses={archivedSections.expensesEnabled}
+        showPurchases={archivedSections.stockAndPurchasesEnabled}
       />
     </div>
   );

@@ -1,0 +1,66 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { PageHeader } from "@/components/page-header";
+import { EventsClient } from "./events-client";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Events - Iced Tea House" };
+
+export default async function EventsPage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role === "STAFF") redirect("/orders/new");
+  if (!session.businessId) return null;
+
+  const events = await prisma.event.findMany({
+    where: { businessId: session.businessId },
+    orderBy: { createdAt: "desc" },
+    include: {
+      days: {
+        orderBy: { dayNumber: "asc" },
+        include: {
+          orders: { where: { status: "COMPLETED" }, select: { total: true, grossProfit: true } },
+          expenses: { orderBy: { date: "desc" }, select: { id: true, category: true, description: true, amount: true, date: true } },
+        },
+      },
+    },
+  });
+
+  return (
+    <div>
+      <PageHeader title="Events" description="Event days, sales, expenses, and profit" />
+      <EventsClient
+        canConfigure={session.role === "OWNER"}
+        events={events.map((event) => ({
+          id: event.id,
+          name: event.name,
+          isActive: event.isActive,
+          days: event.days.map((day) => {
+            const sales = day.orders.reduce((sum, order) => sum + order.total, 0);
+            const grossProfit = day.orders.reduce((sum, order) => sum + order.grossProfit, 0);
+            const expenses = day.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            return {
+              id: day.id,
+              dayNumber: day.dayNumber,
+              name: day.name,
+              date: day.date?.toISOString().slice(0, 10) ?? "",
+              orderCount: day.orders.length,
+              sales,
+              expenses,
+              grossProfit,
+              netProfit: grossProfit - expenses,
+              expensesList: day.expenses.map((expense) => ({
+                id: expense.id,
+                category: expense.category.replace(/^Event · /, ""),
+                description: expense.description,
+                amount: expense.amount,
+                date: expense.date.toISOString(),
+              })),
+            };
+          }),
+        }))}
+      />
+    </div>
+  );
+}

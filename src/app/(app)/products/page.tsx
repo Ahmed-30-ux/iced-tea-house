@@ -56,7 +56,6 @@ export default async function ProductsPage() {
     sellingPrice: p.sellingPrice,
     largePrice: p.largePrice,
     costPrice: p.costPrice,
-    currentStock: p.currentStock,
     reorderLevel: p.reorderLevel,
     status: p.status,
     productCount: p._count.orderItems,

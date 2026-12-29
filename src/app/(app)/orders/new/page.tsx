@@ -14,7 +14,7 @@ export default async function NewOrderPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const ninetyDaysAgo = new Date(startOfToday.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-  const [products, categories, drinksSoldToday, recentCupOrders] = await Promise.all([
+  const [products, categories, drinksSoldToday, recentCupOrders, eventDays] = await Promise.all([
     prisma.product.findMany({
       where: { businessId: session.businessId, status: { not: "DISCONTINUED" } },
       orderBy: { name: "asc" },
@@ -32,6 +32,11 @@ export default async function NewOrderPage() {
       },
       select: { id: true, orderNumber: true, orderDate: true, notes: true },
       orderBy: { orderDate: "desc" },
+    }),
+    prisma.eventDay.findMany({
+      where: { event: { businessId: session.businessId, isActive: true } },
+      include: { event: { select: { name: true } } },
+      orderBy: [{ event: { createdAt: "desc" } }, { dayNumber: "asc" }],
     }),
   ]);
 
@@ -87,6 +92,12 @@ export default async function NewOrderPage() {
       canAuthorize={session.role !== "STAFF"}
       drinksSoldToday={drinksSoldToday}
       staffName={session.name}
+      eventDays={eventDays.map((day) => ({
+        id: day.id,
+        name: day.name,
+        eventName: day.event.name,
+        date: day.date?.toISOString() ?? null,
+      }))}
     />
   );
 }
