@@ -10,8 +10,9 @@ import { SwRegister } from "@/components/offline/sw-register";
 import { SyncBoot } from "@/components/offline/sync-boot";
 import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import type { ArchivedSections } from "@/lib/archive-settings";
 
-export function AppShell({ children, session }: { children: React.ReactNode; session: SessionUser; businessName: string }) {
+export function AppShell({ children, session, archivedSections }: { children: React.ReactNode; session: SessionUser; businessName: string; archivedSections: ArchivedSections }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const isStaff = session.role === "STAFF";
@@ -42,6 +43,7 @@ export function AppShell({ children, session }: { children: React.ReactNode; ses
         <>
           <Sidebar
             session={session}
+            archivedSections={archivedSections}
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
           />

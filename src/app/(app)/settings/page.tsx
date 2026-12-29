@@ -3,6 +3,7 @@ import nextDynamic from "next/dynamic";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 const SettingsClient = nextDynamic(
   () => import("./settings-client").then((m) => ({ default: m.SettingsClient })),
@@ -41,7 +42,9 @@ export default async function SettingsPage() {
           instagram: business?.instagram ?? "",
           currency: business?.currency ?? "PKR",
           isDemo: business?.isDemo ?? false,
+          archivedSections: getArchivedSections(business?.settings),
         }}
+        canManageArchivedSections={session.role === "OWNER"}
         users={users.map((u) => ({
           id: u.id,
           name: u.name,

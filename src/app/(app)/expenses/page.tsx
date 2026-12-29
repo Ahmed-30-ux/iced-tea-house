@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { ExpensesClient } from "./expenses-client";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export default async function ExpensesPage() {
   if (!session) redirect("/login");
   if (session.role === "STAFF") redirect("/orders/new");
   if (!session?.businessId) return null;
+  const business = await prisma.business.findUnique({ where: { id: session.businessId }, select: { settings: true } });
+  if (!getArchivedSections(business?.settings).expensesEnabled) redirect("/dashboard");
 
   const [expenses, totals] = await Promise.all([
     prisma.expense.findMany({

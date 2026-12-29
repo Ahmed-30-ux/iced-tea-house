@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { Boxes, TrendingDown, TrendingUp, AlertTriangle, PackageX, Wallet } from "lucide-react";
 import { InventoryClient } from "./inventory-client";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,8 @@ export default async function InventoryPage() {
   if (!session) redirect("/login");
   if (session.role === "STAFF") redirect("/orders/new");
   if (!session?.businessId) return null;
+  const business = await prisma.business.findUnique({ where: { id: session.businessId }, select: { settings: true } });
+  if (!getArchivedSections(business?.settings).stockAndPurchasesEnabled) redirect("/dashboard");
 
   const [summary, products, recentMovements] = await Promise.all([
     getInventorySummary(session.businessId),

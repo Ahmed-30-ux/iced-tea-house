@@ -7,6 +7,7 @@ import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { TransactionTypeBadge } from "@/components/ui/status";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 const FinanceClient = nextDynamic(
   () => import("./finance-client").then((m) => ({ default: m.FinanceClient })),
@@ -30,10 +31,12 @@ export default async function FinancePage({
 
   const rangeKey = sp.range ?? "month";
   const range = getRange(rangeKey);
-  const [metrics, accounts] = await Promise.all([
+  const [metrics, accounts, business] = await Promise.all([
     getFinancialMetrics(session.businessId, range),
     getAccountsStatus(session.businessId),
+    prisma.business.findUnique({ where: { id: session.businessId }, select: { settings: true } }),
   ]);
+  const archivedSections = getArchivedSections(business?.settings);
 
   const balance = await prisma.financialTransaction.findFirst({
     where: { businessId: session.businessId },
@@ -44,7 +47,7 @@ export default async function FinancePage({
     { label: "Total Revenue", value: metrics.netSales, color: "text-[#a83f21]", sub: `${metrics.orderCount} orders` },
     { label: "COGS", value: metrics.cogs, color: "text-[#5a4339]", sub: `${formatCurrency(metrics.grossProfit)} gross profit` },
     { label: "Gross Profit", value: metrics.grossProfit, color: "text-[#8a4b3b]" },
-    { label: "Operating Expenses", value: metrics.expenses, color: "text-[#992f27]" },
+    ...(archivedSections.expensesEnabled ? [{ label: "Operating Expenses", value: metrics.expenses, color: "text-[#992f27]" }] : []),
     { label: "Net Profit", value: metrics.netProfit, color: metrics.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]" },
   ];
 
@@ -54,7 +57,7 @@ export default async function FinancePage({
         <FinanceRangeSwitch active={rangeKey} />
       </PageHeader>
 
-      <div className="stagger mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="stagger mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border border-[#e6cfc0] bg-white p-4">
             <p className="text-xs font-medium text-[#806a5f]">{c.label}</p>
@@ -78,11 +81,11 @@ export default async function FinancePage({
           <p className="mt-1 text-xl font-bold tabular-nums text-[#772b18]">{formatCurrency(accounts.accountsReceivable)}</p>
           <p className="text-[11px] text-[#a83f21]">{accounts.countReceivable} unpaid orders</p>
         </div>
-        <div className="rounded-xl border border-[#e6cfc0] bg-[#eef5f0]/60 p-4">
+        {archivedSections.stockAndPurchasesEnabled && <div className="rounded-xl border border-[#e6cfc0] bg-[#eef5f0]/60 p-4">
           <p className="text-xs font-medium text-[#205d3a]">Accounts Payable</p>
           <p className="mt-1 text-xl font-bold tabular-nums text-[#205d3a]">{formatCurrency(accounts.accountsPayable)}</p>
           <p className="text-[11px] text-[#205d3a]">{accounts.countPayable} unpaid purchases</p>
-        </div>
+        </div>}
       </div>
 
       <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6cfc0] bg-white px-5 py-4">

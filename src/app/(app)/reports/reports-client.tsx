@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import type { ReportsData } from "@/lib/reports";
+import type { ArchivedSections } from "@/lib/archive-settings";
 
 const ranges = [
   { key: "today", label: "Today" },
@@ -28,7 +29,7 @@ const statusBadgeVariant: Record<string, "success" | "warning" | "info" | "neutr
   RETURNED: "info",
 };
 
-export function ReportsClient({ data, activeRange }: { data: ReportsData; activeRange: string }) {
+export function ReportsClient({ data, activeRange, archivedSections }: { data: ReportsData; activeRange: string; archivedSections: ArchivedSections }) {
   const [tab, setTab] = useState("daily");
   const [exporting, setExporting] = useState(false);
   const [fromDate, setFromDate] = useState("");
@@ -114,9 +115,9 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
           <TabsTrigger value="sales" variant="underline">Sales</TabsTrigger>
           <TabsTrigger value="profit" variant="underline">Profit</TabsTrigger>
           <TabsTrigger value="products" variant="underline">Products</TabsTrigger>
-          <TabsTrigger value="inventory" variant="underline">Inventory</TabsTrigger>
-          <TabsTrigger value="expenses" variant="underline">Expenses</TabsTrigger>
-          <TabsTrigger value="purchases" variant="underline">Purchases</TabsTrigger>
+          {archivedSections.stockAndPurchasesEnabled && <TabsTrigger value="inventory" variant="underline">Inventory</TabsTrigger>}
+          {archivedSections.expensesEnabled && <TabsTrigger value="expenses" variant="underline">Expenses</TabsTrigger>}
+          {archivedSections.stockAndPurchasesEnabled && <TabsTrigger value="purchases" variant="underline">Purchases</TabsTrigger>}
           <TabsTrigger value="customers" variant="underline">Customers</TabsTrigger>
           <TabsTrigger value="financial" variant="underline">Financial</TabsTrigger>
         </TabsList>
@@ -467,8 +468,8 @@ export function ReportsClient({ data, activeRange }: { data: ReportsData; active
               <MetricBox label="Net Sales" value={formatCurrency(financialReport.netSales)} color="text-[#3d2b23]" />
               <MetricBox label="COGS" value={formatCurrency(financialReport.cogs)} color="text-[#70584c]" />
               <MetricBox label="Gross Profit" value={formatCurrency(financialReport.grossProfit)} color="text-[#8a4b3b]" />
-              <MetricBox label="Expenses" value={formatCurrency(financialReport.expensesTotal)} color="text-[#992f27]" />
-              <MetricBox label="Purchases" value={formatCurrency(financialReport.purchasesTotal)} color="text-[#205d3a]" />
+              {archivedSections.expensesEnabled && <MetricBox label="Expenses" value={formatCurrency(financialReport.expensesTotal)} color="text-[#992f27]" />}
+              {archivedSections.stockAndPurchasesEnabled && <MetricBox label="Purchases" value={formatCurrency(financialReport.purchasesTotal)} color="text-[#205d3a]" />}
               <MetricBox label="Net Profit" value={formatCurrency(financialReport.netProfit)} color={financialReport.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]"} />
             </div>
           </ReportCard>

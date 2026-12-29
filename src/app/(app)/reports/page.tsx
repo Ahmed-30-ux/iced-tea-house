@@ -3,6 +3,8 @@ import nextDynamic from "next/dynamic";
 import { getSession } from "@/lib/auth";
 import { getReportsData, reportRange } from "@/lib/reports";
 import { PageHeader } from "@/components/page-header";
+import { prisma } from "@/lib/prisma";
+import { getArchivedSections } from "@/lib/archive-settings";
 
 const ReportsClient = nextDynamic(
   () => import("./reports-client").then((m) => ({ default: m.ReportsClient })),
@@ -26,7 +28,11 @@ export default async function ReportsPage({
 
   const rangeKey = sp.range ?? "month";
   const range = reportRange(rangeKey, sp.from, sp.to);
-  const data = await getReportsData(session.businessId, range);
+  const [data, business] = await Promise.all([
+    getReportsData(session.businessId, range),
+    prisma.business.findUnique({ where: { id: session.businessId }, select: { settings: true } }),
+  ]);
+  const archivedSections = getArchivedSections(business?.settings);
 
   return (
     <div>
@@ -42,6 +48,7 @@ export default async function ReportsPage({
           } as any
         }
         activeRange={rangeKey}
+        archivedSections={archivedSections}
       />
     </div>
   );

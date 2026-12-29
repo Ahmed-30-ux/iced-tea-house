@@ -89,3 +89,31 @@ export async function getCardFeeAction(): Promise<{ ok: boolean; cardFeePercent?
     return { ok: false, error: e instanceof Error ? e.message : "Failed to load" };
   }
 }
+
+export async function updateArchivedSectionsAction(
+  sections: { stockAndPurchasesEnabled: boolean; expensesEnabled: boolean }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requireAuth();
+    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can change archived sections" };
+    if (!session.businessId) return { ok: false, error: "No business" };
+    const business = await prisma.business.findUnique({ where: { id: session.businessId } });
+    if (!business) return { ok: false, error: "Business not found" };
+
+    let settings: Record<string, unknown> = {};
+    try {
+      settings = business.settings ? JSON.parse(business.settings) as Record<string, unknown> : {};
+    } catch {
+      settings = {};
+    }
+    settings.stockAndPurchasesEnabled = sections.stockAndPurchasesEnabled === true;
+    settings.expensesEnabled = sections.expensesEnabled === true;
+    await prisma.business.update({
+      where: { id: session.businessId },
+      data: { settings: JSON.stringify(settings) },
+    });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to save" };
+  }
+}

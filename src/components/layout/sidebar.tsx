@@ -19,14 +19,15 @@ import {
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
+import type { ArchivedSections } from "@/lib/archive-settings";
 
 const mainNav = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Orders", href: "/orders", icon: ReceiptText },
   { label: "Menu", href: "/products", icon: BookOpen },
   { label: "Customers", href: "/customers", icon: Users },
-  { label: "Inventory", href: "/inventory", icon: Boxes },
-  { label: "Purchases", href: "/purchases", icon: Truck },
+  { label: "Inventory", href: "/inventory_archived", icon: Boxes },
+  { label: "Purchases", href: "/purchases_archived", icon: Truck },
   { label: "Expenses", href: "/expenses", icon: Receipt },
   { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Reports", href: "/reports", icon: BarChart3 },
@@ -35,10 +36,12 @@ const mainNav = [
 
 export function Sidebar({
   session,
+  archivedSections,
   open,
   onClose,
 }: {
   session: SessionUser;
+  archivedSections: ArchivedSections;
   open: boolean;
   onClose: () => void;
 }) {
@@ -75,7 +78,12 @@ export function Sidebar({
       </Link>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
-        {(isStaff ? staffNav : mainNav.filter(item => !["Customers", "Inventory", "Purchases"].includes(item.label))).map((item) => {
+        {(isStaff ? staffNav : mainNav.filter((item) => {
+          if (item.label === "Customers") return false;
+          if (item.label === "Inventory" || item.label === "Purchases") return archivedSections.stockAndPurchasesEnabled;
+          if (item.label === "Expenses") return archivedSections.expensesEnabled;
+          return true;
+        })).map((item) => {
           const Icon = item.icon;
           return (
             <Link key={item.label + item.href} href={item.href} onClick={onClose} className={linkClass(item.href)}>

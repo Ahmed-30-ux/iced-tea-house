@@ -14,6 +14,7 @@ import {
   Trash2,
   KeyRound,
   MapPin,
+  Archive,
 } from "lucide-react";
 import { cn, formatDateTime, initials } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -25,12 +26,13 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { updateBusinessInfoAction, updateProfileAction, changePasswordAction, updateCardFeeAction, getCardFeeAction } from "@/actions/settings";
+import { updateBusinessInfoAction, updateProfileAction, changePasswordAction, updateCardFeeAction, getCardFeeAction, updateArchivedSectionsAction } from "@/actions/settings";
+import type { ArchivedSections } from "@/lib/archive-settings";
 import { registerUserAction } from "@/actions/auth";
 import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
 import { createLocationAction, deleteLocationAction } from "@/actions/locations";
 
-type BusinessData = { name: string; tagline: string; instagram: string; currency: string; isDemo: boolean };
+type BusinessData = { name: string; tagline: string; instagram: string; currency: string; isDemo: boolean; archivedSections: ArchivedSections };
 type UserData = { id: string; name: string; email: string; role: string; active: boolean; createdAt: string };
 type CategoryData = { id: string; name: string; description: string | null; productCount: number };
 type LocationData = { id: string; name: string; address: string | null; phone: string | null; isActive: boolean };
@@ -48,12 +50,14 @@ export function SettingsClient({
   categories,
   locations,
   audit,
+  canManageArchivedSections,
 }: {
   business: BusinessData;
   users: UserData[];
   categories: CategoryData[];
   locations: LocationData[];
   audit: AuditData[];
+  canManageArchivedSections: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState("business");
@@ -70,6 +74,7 @@ export function SettingsClient({
           <SettingTab active={tab === "categories"} onClick={() => setTab("categories")} icon={<FolderTree className="h-4 w-4" />} label="Product Categories" />
           <SettingTab active={tab === "locations"} onClick={() => setTab("locations")} icon={<MapPin className="h-4 w-4" />} label="Locations" />
           <SettingTab active={tab === "preferences"} onClick={() => setTab("preferences")} icon={<Shield className="h-4 w-4" />} label="Payment & Expenses" />
+          {canManageArchivedSections && <SettingTab active={tab === "archived"} onClick={() => setTab("archived")} icon={<Archive className="h-4 w-4" />} label="Archived Sections" />}
           <SettingTab active={tab === "account"} onClick={() => setTab("account")} icon={<KeyRound className="h-4 w-4" />} label="My Account" />
           <SettingTab active={tab === "audit"} onClick={() => setTab("audit")} icon={<ScrollText className="h-4 w-4" />} label="Audit Log" />
         </div>
@@ -86,6 +91,7 @@ export function SettingsClient({
           <LocationsSettings locations={locations} onAdd={() => setAddLocOpen(true)} />
         )}
         {tab === "preferences" && <PreferencesSettings />}
+        {tab === "archived" && canManageArchivedSections && <ArchivedSectionsSettings initial={business.archivedSections} />}
         {tab === "account" && <AccountSettings />}
         {tab === "audit" && <AuditSettings audit={audit} />}
       </div>
@@ -537,6 +543,79 @@ function PreferencesSettings() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function ArchivedSectionsSettings({ initial }: { initial: ArchivedSections }) {
+  const [sections, setSections] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const router = useRouter();
+
+  const save = async () => {
+    setSaving(true);
+    const result = await updateArchivedSectionsAction(sections);
+    setSaving(false);
+    if (!result.ok) {
+      toast.error(result.error ?? "Failed to update archived sections");
+      return;
+    }
+    toast.success("Section access updated");
+    router.refresh();
+  };
+
+  const toggleClass = (enabled: boolean) =>
+    cn(
+      "relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors",
+      enabled ? "bg-[#a83f21]" : "bg-[#d8c8bd]"
+    );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Archived Sections</CardTitle>
+        <CardDescription>
+          These sections are hidden from navigation by default. Turn one on to restore access for managers and owners.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-[#ead8cb] p-4">
+          <div>
+            <p className="font-medium text-[#31211a]">Stock &amp; Purchases</p>
+            <p className="mt-1 text-xs text-[#806a5f]">Inventory, stock movements, suppliers, and purchase orders.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sections.stockAndPurchasesEnabled}
+            aria-label="Enable stock and purchases sections"
+            onClick={() => setSections((current) => ({ ...current, stockAndPurchasesEnabled: !current.stockAndPurchasesEnabled }))}
+            className={toggleClass(sections.stockAndPurchasesEnabled)}
+          >
+            <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-white transition-transform", sections.stockAndPurchasesEnabled ? "translate-x-6" : "translate-x-1")} />
+          </button>
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-[#ead8cb] p-4">
+          <div>
+            <p className="font-medium text-[#31211a]">Expenses</p>
+            <p className="mt-1 text-xs text-[#806a5f]">Expense records and expense reporting.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sections.expensesEnabled}
+            aria-label="Enable expenses section"
+            onClick={() => setSections((current) => ({ ...current, expensesEnabled: !current.expensesEnabled }))}
+            className={toggleClass(sections.expensesEnabled)}
+          >
+            <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-white transition-transform", sections.expensesEnabled ? "translate-x-6" : "translate-x-1")} />
+          </button>
+        </div>
+        <Button onClick={save} disabled={saving}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          Save changes
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
