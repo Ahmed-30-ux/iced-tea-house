@@ -358,7 +358,7 @@ export function NewOrderClient({
       </section>
 
       <aside className="w-full shrink-0 lg:w-[420px] xl:w-[440px]">
-        <div className="sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-y-auto rounded-[16px] border border-[#e6cfc0] bg-[#fffbf7] shadow-[0_8px_30px_rgba(49,33,26,0.05)]">
+        <div className="sticky top-[72px] flex flex-col rounded-[16px] border border-[#e6cfc0] bg-[#fffbf7] shadow-[0_8px_30px_rgba(49,33,26,0.05)]">
           <div className="flex shrink-0 items-center justify-between border-b border-[#ead8cb] p-[14px]">
             <h2 className="text-base font-semibold text-[#31211a]">
               Current order <span className="ml-1 rounded-full bg-[#fbe7d8] px-2 py-0.5 text-xs font-medium text-[#7a2f1e]">{totalUnits} items</span>
