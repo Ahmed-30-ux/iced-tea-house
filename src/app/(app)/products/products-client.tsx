@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Upload, X } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -39,6 +39,8 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const filtered = initialProducts.filter((p) => {
     const q = query.toLowerCase();
@@ -49,11 +51,35 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
 
   const openCreate = () => {
     setEditing(null);
+    setImageUrl("");
     setDialogOpen(true);
   };
   const openEdit = (p: Row) => {
     setEditing(p);
+    setImageUrl(p.imageUrl ?? "");
     setDialogOpen(true);
+  };
+
+  const uploadImage = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be smaller than 5 MB");
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const response = await fetch("/api/products/image", { method: "POST", body });
+      const result = await response.json() as { url?: string; error?: string };
+      if (!response.ok || !result.url) throw new Error(result.error ?? "Could not upload image");
+      setImageUrl(result.url);
+      toast.success("Product image uploaded");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not upload image");
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const ProductForm = (
@@ -103,9 +129,29 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
           <Label htmlFor="costPrice">Cost price</Label>
           <Input id="costPrice" name="costPrice" type="number" step="0.01" min="0" required defaultValue={editing?.costPrice ?? ""} />
         </div>
-        <div>
-          <Label htmlFor="imageUrl">Image URL (optional)</Label>
-          <Input id="imageUrl" name="imageUrl" placeholder="https://..." defaultValue={editing?.imageUrl ?? ""} />
+        <div className="sm:col-span-2">
+          <Label htmlFor="productImage">Product picture (optional)</Label>
+          <input type="hidden" name="imageUrl" value={imageUrl} />
+          <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg border border-[#e6cfc0] bg-[#fffbf7] p-3">
+            {imageUrl ? (
+              <img src={imageUrl} alt="Product preview" className="h-16 w-16 rounded-md border border-[#e6cfc0] object-cover" />
+            ) : (
+              <div className="grid h-16 w-16 place-items-center rounded-md bg-[#fbe7d8] text-xs text-[#806a5f]">No image</div>
+            )}
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <label htmlFor="productImage" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#dcc3b2] bg-white px-3 text-sm font-medium text-[#5a4339] hover:bg-[#fbf5ee]">
+                {uploadingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                {uploadingImage ? "Uploading..." : imageUrl ? "Change picture" : "Choose picture"}
+              </label>
+              {imageUrl && (
+                <button type="button" onClick={() => setImageUrl("")} disabled={uploadingImage} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#992f27] hover:bg-[#fde8e3]">
+                  <X className="h-3.5 w-3.5" /> Remove
+                </button>
+              )}
+              <span className="text-[11px] text-[#806a5f]">PNG, JPG, or WebP · up to 5 MB</span>
+            </div>
+            <input id="productImage" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { void uploadImage(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
+          </div>
         </div>
         {editing && (
           <div>
@@ -120,7 +166,7 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
       </div>
       <DialogFooter className="px-0">
         <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting || uploadingImage}>
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {editing ? "Save changes" : "Create product"}
         </Button>
@@ -170,10 +216,19 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                 return (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <Link href={`/products/${p.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
-                        {p.name}
-                      </Link>
-                      <p className="text-xs text-[#a3897b]">{p.sku ?? ""}</p>
+                      <div className="flex items-center gap-3">
+                        {p.imageUrl ? (
+                          <img src={p.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-md border border-[#ead8cb] object-cover" />
+                        ) : (
+                          <div className="h-10 w-10 shrink-0 rounded-md bg-[#fbe7d8]" />
+                        )}
+                        <div>
+                          <Link href={`/products/${p.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
+                            {p.name}
+                          </Link>
+                          <p className="text-xs text-[#a3897b]">{p.sku ?? ""}</p>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="text-[#70584c]">{p.category}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(p.sellingPrice)}</TableCell>
