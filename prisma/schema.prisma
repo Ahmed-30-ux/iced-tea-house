@@ -296,6 +296,8 @@ model Event {
   businessId String
   name       String
   isActive   Boolean    @default(true)
+  startedAt  DateTime?
+  closedAt   DateTime?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -310,6 +312,7 @@ model EventDay {
   dayNumber Int
   name      String
   date      DateTime?
+  closedAt  DateTime?
   createdAt DateTime  @default(now())
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   orders    Order[]

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Loader2, Upload, X } from "lucide-react";
@@ -27,7 +26,6 @@ type Row = {
   costPrice: number;
   imageUrl?: string | null;
   status: string;
-  productCount: number;
 };
 
 type Category = { id: string; name: string };
@@ -205,14 +203,11 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                 <TableHead>Product</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Margin</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((p) => {
-                const margin = p.sellingPrice > 0 ? Math.round(((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100) : 0;
                 return (
                   <TableRow key={p.id}>
                     <TableCell>
@@ -223,21 +218,13 @@ export function ProductsClient({ initialProducts, categories }: { initialProduct
                           <div className="h-10 w-10 shrink-0 rounded-md bg-[#fbe7d8]" />
                         )}
                         <div>
-                          <Link href={`/products/${p.id}`} className="font-medium text-[#3d2b23] hover:text-[#772b18] hover:underline">
-                            {p.name}
-                          </Link>
+                          <span className="font-medium text-[#3d2b23]">{p.name}</span>
                           <p className="text-xs text-[#a3897b]">{p.sku ?? ""}</p>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-[#70584c]">{p.category}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatCurrency(p.sellingPrice)}</TableCell>
-                    <TableCell className="text-right text-[#70584c] tabular-nums">{formatCurrency(p.costPrice)}</TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant={margin >= 50 ? "success" : margin >= 30 ? "secondary" : "warning"}>
-                        {margin}%
-                      </Badge>
-                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={p.status === "ACTIVE" ? "success" : "neutral"}>{p.status.toLowerCase()}</Badge>

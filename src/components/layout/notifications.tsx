@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bell, CheckCheck, Package, ShoppingCart, Wallet, AlertTriangle } from "lucide-react";
-import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
+import { Bell, CheckCheck, Package, ShoppingCart, Wallet, AlertTriangle, CalendarClock, Trophy, Megaphone } from "lucide-react";
+import { getCustomNotifications, getNotifications, markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
 import { formatCurrency, relativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
@@ -20,15 +20,20 @@ const icons: Record<string, React.ReactNode> = {
   out_of_stock: <AlertTriangle className="h-3.5 w-3.5 text-[#992f27]" />,
   unpaid_order: <ShoppingCart className="h-3.5 w-3.5 text-[#992f27]" />,
   large_expense: <Wallet className="h-3.5 w-3.5 text-[#a83f21]" />,
+  event_reminder: <CalendarClock className="h-3.5 w-3.5 text-[#a83f21]" />,
+  event_alert: <CalendarClock className="h-3.5 w-3.5 text-[#a83f21]" />,
+  achievement: <Trophy className="h-3.5 w-3.5 text-[#205d3a]" />,
 };
 
 export function NotificationsButton() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notification[]>([]);
+  const [custom, setCustom] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    const res = await getNotifications();
+    const [res, notices] = await Promise.all([getNotifications(), getCustomNotifications()]);
     if (res.ok) setItems(res.data as Notification[]);
+    if (notices.ok) setCustom(notices.data as string[]);
   }, []);
 
   useEffect(() => {
@@ -81,7 +86,16 @@ export function NotificationsButton() {
               )}
             </div>
             <div className="max-h-96 overflow-y-auto">
-              {items.length === 0 && (
+              {custom.map((notice) => (
+                <div key={notice} className="flex gap-3 border-b border-[#fbf5ee] bg-[#e5f3df]/40 px-4 py-3">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e5f3df]"><Megaphone className="h-3.5 w-3.5 text-[#205d3a]" /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#3d2b23]">Notice</p>
+                    <p className="mt-0.5 text-xs text-[#806a5f]">{notice}</p>
+                  </div>
+                </div>
+              ))}
+              {items.length === 0 && custom.length === 0 && (
                 <p className="px-4 py-8 text-center text-sm text-[#a3897b]">No notifications yet</p>
               )}
               {items.map((n) => (

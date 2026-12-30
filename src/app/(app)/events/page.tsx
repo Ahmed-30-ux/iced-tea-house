@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getBusinessSettings } from "@/lib/business-settings";
 import { PageHeader } from "@/components/page-header";
 import { EventsClient } from "./events-client";
 
@@ -13,25 +14,30 @@ export default async function EventsPage() {
   if (session.role === "STAFF") redirect("/orders/new");
   if (!session.businessId) return null;
 
-  const events = await prisma.event.findMany({
+  const [events, settings] = await Promise.all([
+    prisma.event.findMany({
     where: { businessId: session.businessId },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
     include: {
       days: {
-        orderBy: { dayNumber: "asc" },
+        orderBy: [{ date: "asc" }, { dayNumber: "asc" }],
         include: {
           orders: { where: { status: "COMPLETED" }, select: { total: true, grossProfit: true } },
           expenses: { orderBy: { date: "desc" }, select: { id: true, category: true, description: true, amount: true, date: true } },
         },
       },
     },
-  });
+    }),
+    getBusinessSettings(session.businessId),
+  ]);
 
   return (
     <div>
       <PageHeader title="Events" description="Event days, sales, expenses, and profit" />
       <EventsClient
         canConfigure={session.role === "OWNER"}
+        categories={settings.expenseCategories}
+        paymentMethods={settings.paymentMethods}
         events={events.map((event) => ({
           id: event.id,
           name: event.name,
@@ -42,6 +48,7 @@ export default async function EventsPage() {
             const expenses = day.expenses.reduce((sum, expense) => sum + expense.amount, 0);
             return {
               id: day.id,
+              closedAt: day.closedAt?.toISOString() ?? null,
               dayNumber: day.dayNumber,
               name: day.name,
               date: day.date?.toISOString().slice(0, 10) ?? "",

@@ -10,9 +10,10 @@ import { SwRegister } from "@/components/offline/sw-register";
 import { SyncBoot } from "@/components/offline/sync-boot";
 import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import type { UpcomingEventInfo } from "@/lib/event-reminders";
 import type { ArchivedSections } from "@/lib/archive-settings";
 
-export function AppShell({ children, session, archivedSections }: { children: React.ReactNode; session: SessionUser; businessName: string; archivedSections: ArchivedSections }) {
+export function AppShell({ children, session, hasActiveEvent, upcomingEvent, archivedSections }: { children: React.ReactNode; session: SessionUser; businessName: string; hasActiveEvent: boolean; upcomingEvent: UpcomingEventInfo | null; archivedSections: ArchivedSections }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const isStaff = session.role === "STAFF";
@@ -29,7 +30,7 @@ export function AppShell({ children, session, archivedSections }: { children: Re
     <div className="min-h-screen bg-[#faf5ed]">
       {isStaff ? (
         <div className="flex min-h-screen flex-col">
-          <CounterHeader session={session} />
+          <CounterHeader session={session} hasActiveEvent={hasActiveEvent} upcomingEvent={upcomingEvent} />
           <main className={cn("flex-1", isPos ? "pb-6" : "pb-10")}>
             <div className="mx-auto max-w-[1680px] px-4 py-4">
               <SwRegister />

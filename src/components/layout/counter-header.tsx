@@ -7,16 +7,18 @@ import { CalendarDays, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/layout/user-menu";
 import type { SessionUser } from "@/lib/auth";
+import type { UpcomingEventInfo } from "@/lib/event-reminders";
+import { UpcomingEventBanner } from "@/components/layout/upcoming-event-banner";
 
-const tabs = [
-  { label: "New Order", href: "/orders/new" },
-  { label: "Recent Orders", href: "/orders" },
-  { label: "Menu", href: "/products" },
-];
-
-export function CounterHeader({ session }: { session: SessionUser }) {
+export function CounterHeader({ session, hasActiveEvent, upcomingEvent }: { session: SessionUser; hasActiveEvent: boolean; upcomingEvent: UpcomingEventInfo | null }) {
   const pathname = usePathname();
   const [online, setOnline] = useState(true);
+  const tabs = [
+    { label: "New Order", href: "/orders/new" },
+    { label: "Recent Orders", href: "/orders" },
+    { label: "Menu", href: "/products" },
+    ...(hasActiveEvent ? [{ label: "Event Expenses", href: "/orders/event-expenses" }] : []),
+  ];
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -30,7 +32,8 @@ export function CounterHeader({ session }: { session: SessionUser }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e6cfc0] bg-[#faf5ed]/95 px-4 backdrop-blur-md">
+    <div className="sticky top-0 z-20">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e6cfc0] bg-[#faf5ed]/95 px-4 backdrop-blur-md">
       <div className="flex min-w-0 items-center gap-3">
         <Link href="/orders/new" className="flex h-9 shrink-0 items-center gap-2" aria-label="iced. Tea House">
           <span className="text-[31px] font-bold leading-none tracking-[-0.055em] text-[#ba5535]">iced.</span>
@@ -68,5 +71,7 @@ export function CounterHeader({ session }: { session: SessionUser }) {
         <UserMenu session={session} showLock />
       </div>
     </header>
+    {upcomingEvent && <div className="border-b border-[#e6cfc0] bg-[#faf5ed]/95 px-4 py-1.5"><UpcomingEventBanner info={upcomingEvent} /></div>}
+    </div>
   );
 }

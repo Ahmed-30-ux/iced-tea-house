@@ -67,7 +67,7 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
     }
   };
 
-  const { summary, salesReport, dailyReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, customerReport, financialReport } = data;
+  const { summary, salesReport, dailyReport, profitReport, productPerformance, inventoryReport, expenseReport, purchaseReport, financialReport } = data;
 
   return (
     <div>
@@ -105,7 +105,6 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard label="Orders" value={formatNumber(summary.orderCount)} />
         <SummaryCard label="Units Sold" value={formatNumber(summary.unitCount)} />
-        <SummaryCard label="Customers" value={formatNumber(summary.customerCount)} />
         <SummaryCard label="Avg Order Value" value={formatCurrency(summary.avgOrderValue)} />
       </div>
 
@@ -118,7 +117,6 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
           {archivedSections.stockAndPurchasesEnabled && <TabsTrigger value="inventory" variant="underline">Inventory</TabsTrigger>}
           {archivedSections.expensesEnabled && <TabsTrigger value="expenses" variant="underline">Expenses</TabsTrigger>}
           {archivedSections.stockAndPurchasesEnabled && <TabsTrigger value="purchases" variant="underline">Purchases</TabsTrigger>}
-          <TabsTrigger value="customers" variant="underline">Customers</TabsTrigger>
           <TabsTrigger value="financial" variant="underline">Financial</TabsTrigger>
         </TabsList>
 
@@ -419,36 +417,6 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
                       <Badge variant={p.status === "RECEIVED" ? "success" : p.status === "PENDING" ? "warning" : "neutral"}>{p.status.toLowerCase()}</Badge>
                     </TableCell>
                     <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(p.date)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </ReportCard>
-        </TabsContent>
-
-        <TabsContent value="customers">
-          <ReportCard
-            title="Customer Report"
-            description="Your most valuable customers"
-            action={<CSVButton onClick={() => getCsv(customerReport.map((r) => ({ customer: r.name, orders: r.orders, spent: r.spent })), "customer-report")} />}
-          >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-center">Orders</TableHead>
-                  <TableHead className="text-right">Total Spent</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {customerReport.length === 0 && (
-                  <TableRow><TableCell colSpan={3} className="py-10 text-center text-[#a3897b]">No customer activity in this period</TableCell></TableRow>
-                )}
-                {customerReport.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium text-[#3d2b23]">{c.name}</TableCell>
-                    <TableCell className="text-center">{c.orders}</TableCell>
-                    <TableCell className="text-right font-medium tabular-nums">{formatCurrency(c.spent)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

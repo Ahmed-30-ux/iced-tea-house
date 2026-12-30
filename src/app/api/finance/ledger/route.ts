@@ -22,8 +22,8 @@ export async function GET(req: NextRequest) {
 
   const filtered = ledger.filter((t) => {
     const isEventExpense = t.type === "EXPENSE" && (t.category ?? "").startsWith("Event · ");
+    if (t.type === "PURCHASE") return false;
     if (!archived.expensesEnabled && t.type === "EXPENSE" && !isEventExpense) return false;
-    if (!archived.stockAndPurchasesEnabled && t.type === "PURCHASE") return false;
     const d = new Date(t.date);
     if (from && d < new Date(from + "T00:00:00")) return false;
     if (to && d > new Date(to + "T23:59:59")) return false;

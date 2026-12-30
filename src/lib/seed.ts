@@ -60,7 +60,7 @@ async function main() {
     data: {
       businessId: business.id,
       name: "Ali Khan",
-      email: "owner@icedteahouse.com",
+      email: "admin@icedteahouse.com",
       passwordHash,
       role: "OWNER",
     },
@@ -472,7 +472,7 @@ async function main() {
 
   console.log(`Seed complete.`);
   console.log(`Business: ${business.name} (${business.id})`);
-  console.log(`Owner login: owner@icedteahouse.com / password123`);
+  console.log(`Owner login: admin@icedteahouse.com / password123`);
   console.log(`Manager login: manager@icedteahouse.com / password123`);
   console.log(`Staff login: staff@icedteahouse.com / password123`);
 }

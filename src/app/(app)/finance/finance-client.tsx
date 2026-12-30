@@ -28,13 +28,11 @@ export function FinanceClient({
   initialBalance,
   initialLedger,
   showExpenses,
-  showPurchases,
 }: {
   businessId: string;
   initialBalance: number;
   initialLedger: LedgerRow[];
   showExpenses: boolean;
-  showPurchases: boolean;
 }) {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [methodFilter, setMethodFilter] = useState("ALL");
@@ -45,8 +43,8 @@ export function FinanceClient({
   const filtered = useMemo(() => {
     return initialLedger.filter((t) => {
       const isEventExpense = t.type === "EXPENSE" && (t.category ?? "").startsWith("Event · ");
+      if (t.type === "PURCHASE") return false;
       if (!showExpenses && t.type === "EXPENSE" && !isEventExpense) return false;
-      if (!showPurchases && t.type === "PURCHASE") return false;
       const matchesType = typeFilter === "ALL" || t.type === typeFilter;
       const matchesMethod = methodFilter === "ALL" || (t.paymentMethod ?? "CASH") === methodFilter;
       const d = new Date(t.date);
@@ -54,7 +52,7 @@ export function FinanceClient({
       const matchesTo = !dateTo || d <= new Date(dateTo + "T23:59:59");
       return matchesType && matchesMethod && matchesFrom && matchesTo;
     });
-  }, [initialLedger, typeFilter, methodFilter, dateFrom, dateTo, showExpenses, showPurchases]);
+  }, [initialLedger, typeFilter, methodFilter, dateFrom, dateTo, showExpenses]);
 
   const cashIn = filtered.reduce((s, t) => s + t.moneyIn, 0);
   const cashOut = filtered.reduce((s, t) => s + t.moneyOut, 0);
@@ -86,7 +84,6 @@ export function FinanceClient({
           <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-36">
             <option value="ALL">All types</option>
             <option value="SALE">Sales</option>
-            {showPurchases && <option value="PURCHASE">Purchases</option>}
             {showExpenses && <option value="EXPENSE">Expenses</option>}
             <option value="REFUND">Refunds</option>
             <option value="ADJUSTMENT">Adjustments</option>

@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireAuth, roleAtLeast } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 import { createExpense } from "@/lib/business";
 
 export async function createEventAction(input: {
@@ -23,6 +23,7 @@ export async function createEventAction(input: {
       data: {
         businessId: session.businessId,
         name,
+        isActive: false,
         days: {
           create: input.days.map((day, index) => ({
             dayNumber: index + 1,
@@ -71,12 +72,31 @@ export async function setEventActiveAction(eventId: string, isActive: boolean): 
     if (!session.businessId) return { ok: false, error: "No business" };
     const result = await prisma.event.updateMany({
       where: { id: eventId, businessId: session.businessId },
-      data: { isActive },
+      data: isActive
+        ? { isActive: true, startedAt: new Date(), closedAt: null }
+        : { isActive: false, closedAt: new Date() },
     });
     if (!result.count) return { ok: false, error: "Event not found" };
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not update event" };
+  }
+}
+
+export async function closeEventDayAction(dayId: string, closed: boolean): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requireAuth();
+    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can close an event day" };
+    if (!session.businessId) return { ok: false, error: "No business" };
+    const day = await prisma.eventDay.findFirst({
+      where: { id: dayId, event: { businessId: session.businessId } },
+      select: { id: true },
+    });
+    if (!day) return { ok: false, error: "Event day not found" };
+    await prisma.eventDay.update({ where: { id: dayId }, data: { closedAt: closed ? new Date() : null } });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not update event day" };
   }
 }
 
@@ -89,10 +109,9 @@ export async function createEventExpenseAction(input: {
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (!roleAtLeast(session.role, "MANAGER")) return { ok: false, error: "Owner or manager access required" };
     if (!session.businessId) return { ok: false, error: "No business" };
     const day = await prisma.eventDay.findFirst({
-      where: { id: input.eventDayId, event: { businessId: session.businessId, isActive: true } },
+      where: { id: input.eventDayId, closedAt: null, event: { businessId: session.businessId, isActive: true } },
       select: { id: true },
     });
     if (!day) return { ok: false, error: "Active event day not found" };

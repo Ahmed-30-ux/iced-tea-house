@@ -51,8 +51,8 @@ export default async function FinancePage({
   const ledger = await getLedger(session.businessId);
   const relevantLedger = ledger.filter((transaction) => {
     const isEventExpense = transaction.type === "EXPENSE" && (transaction.category ?? "").startsWith("Event · ");
+    if (transaction.type === "PURCHASE") return false;
     if (!archivedSections.expensesEnabled && transaction.type === "EXPENSE" && !isEventExpense) return false;
-    if (!archivedSections.stockAndPurchasesEnabled && transaction.type === "PURCHASE") return false;
     return true;
   });
   let visibleBalance = 0;
@@ -63,7 +63,7 @@ export default async function FinancePage({
 
   const cards = [
     { label: "Total Revenue", value: metrics.netSales, color: "text-[#a83f21]", sub: `${metrics.orderCount} orders` },
-    { label: "COGS", value: metrics.cogs, color: "text-[#5a4339]", sub: `${formatCurrency(metrics.grossProfit)} gross profit` },
+    { label: "Drink Cost", value: metrics.cogs, color: "text-[#5a4339]" },
     { label: "Gross Profit", value: metrics.grossProfit, color: "text-[#8a4b3b]" },
     ...(archivedSections.expensesEnabled ? [{ label: "Operating Expenses", value: metrics.expenses, color: "text-[#992f27]" }] : []),
     { label: "Net Profit", value: metrics.netProfit, color: metrics.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]" },
@@ -115,11 +115,6 @@ export default async function FinancePage({
           <p className="mt-1 text-xl font-bold tabular-nums text-[#772b18]">{formatCurrency(accounts.accountsReceivable)}</p>
           <p className="text-[11px] text-[#a83f21]">{accounts.countReceivable} unpaid orders</p>
         </div>
-        {archivedSections.stockAndPurchasesEnabled && <div className="rounded-xl border border-[#e6cfc0] bg-[#eef5f0]/60 p-4">
-          <p className="text-xs font-medium text-[#205d3a]">Accounts Payable</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-[#205d3a]">{formatCurrency(accounts.accountsPayable)}</p>
-          <p className="text-[11px] text-[#205d3a]">{accounts.countPayable} unpaid purchases</p>
-        </div>}
       </div>
 
       <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6cfc0] bg-white px-5 py-4">
@@ -135,7 +130,6 @@ export default async function FinancePage({
         initialBalance={visibleBalance}
         initialLedger={visibleLedger.map((t) => ({ ...t, date: t.date.toISOString() }))}
         showExpenses={archivedSections.expensesEnabled}
-        showPurchases={archivedSections.stockAndPurchasesEnabled}
       />
     </div>
   );

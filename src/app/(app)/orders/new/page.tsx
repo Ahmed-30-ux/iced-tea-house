@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { extractCupName, normalizeCupName } from "@/lib/cup-names";
+import { getBusinessSettings } from "@/lib/business-settings";
 import { NewOrderClient } from "./new-order-client";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function NewOrderPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const ninetyDaysAgo = new Date(startOfToday.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-  const [products, categories, drinksSoldToday, recentCupOrders, eventDays] = await Promise.all([
+  const [products, categories, drinksSoldToday, recentCupOrders, eventDays, settings] = await Promise.all([
     prisma.product.findMany({
       where: { businessId: session.businessId, status: { not: "DISCONTINUED" } },
       orderBy: { name: "asc" },
@@ -34,10 +35,11 @@ export default async function NewOrderPage() {
       orderBy: { orderDate: "desc" },
     }),
     prisma.eventDay.findMany({
-      where: { event: { businessId: session.businessId, isActive: true } },
+      where: { closedAt: null, event: { businessId: session.businessId, isActive: true } },
       include: { event: { select: { name: true } } },
       orderBy: [{ event: { createdAt: "desc" } }, { dayNumber: "asc" }],
     }),
+    getBusinessSettings(session.businessId),
   ]);
 
   const cupHistory: Record<string, { count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }> = {};
@@ -72,6 +74,8 @@ export default async function NewOrderPage() {
     if (!phoneHistory[phone]) phoneHistory[phone] = { name: o.customer?.name || "", count: 0, lastDate: o.orderDate.toISOString(), lastOrderNumber: o.orderNumber, lastOrderId: o.id };
     phoneHistory[phone].count += 1;
   }
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  const defaultEventDayId = eventDays.find((day) => day.date?.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }) === todayKey)?.id ?? "";
 
   return (
     <NewOrderClient
@@ -98,6 +102,9 @@ export default async function NewOrderPage() {
         eventName: day.event.name,
         date: day.date?.toISOString() ?? null,
       }))}
+      defaultEventDayId={defaultEventDayId}
+      discountOptions={settings.discountOptions}
+      paymentMethods={settings.paymentMethods}
     />
   );
 }

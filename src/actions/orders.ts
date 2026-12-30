@@ -76,12 +76,20 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
 
     const parsed = createOrderSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid order");
+    const discountPercent = num(formData.get("discountPercent"));
+    const discountReason = String(formData.get("discountReason") ?? "").trim();
+    if (discountPercent < 0 || discountPercent >= 100) return fail("Discount percentage must be between 0 and 99");
+    const subtotal = parsed.data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const actualPercent = subtotal > 0 ? (num(parsed.data.discount) / subtotal) * 100 : 0;
+    if ((discountPercent > 20 || actualPercent > 20.01) && !discountReason) {
+      return fail("A reason is required for discounts above 20%");
+    }
 
     const customerId = await resolveCustomerId(session.businessId, parsed.data);
     const eventDayId = String(formData.get("eventDayId") ?? "") || null;
     if (eventDayId) {
       const eventDay = await prisma.eventDay.findFirst({
-        where: { id: eventDayId, event: { businessId: session.businessId, isActive: true } },
+        where: { id: eventDayId, closedAt: null, event: { businessId: session.businessId, isActive: true } },
         select: { id: true },
       });
       if (!eventDay) return fail("Selected event day is no longer available");

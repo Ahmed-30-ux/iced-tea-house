@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2, CalendarDays, CircleDollarSign, Receipt, TrendingUp } from "lucide-react";
+import { Plus, Loader2, CalendarDays, CircleDollarSign, Receipt, TrendingUp, X, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, cn } from "@/lib/utils";
-import { createEventAction, createEventExpenseAction, setEventActiveAction, updateEventDayAction } from "@/actions/events";
+import { closeEventDayAction, createEventAction, createEventExpenseAction, setEventActiveAction, updateEventDayAction } from "@/actions/events";
 
 type EventDayData = {
   id: string;
+  closedAt: string | null;
   dayNumber: number;
   name: string;
   date: string;
@@ -24,12 +25,43 @@ type EventDayData = {
 
 type EventData = { id: string; name: string; isActive: boolean; days: EventDayData[] };
 
-export function EventsClient({ events, canConfigure }: { events: EventData[]; canConfigure: boolean }) {
+type ConfirmState =
+  | { kind: "event"; event: EventData; summary: { orders: number; sales: number; expenses: number; netProfit: number } }
+  | { kind: "day"; event: EventData; day: EventDayData }
+  | null;
+
+export function EventsClient({
+  events,
+  canConfigure,
+  categories,
+  paymentMethods,
+}: {
+  events: EventData[];
+  canConfigure: boolean;
+  categories: string[];
+  paymentMethods: string[];
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [dayNames, setDayNames] = useState("Day 1, Day 2, Day 3");
   const [startDate, setStartDate] = useState("");
   const [creating, setCreating] = useState(false);
+  const [confirm, setConfirm] = useState<ConfirmState>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+
+  const calendarEntries = useMemo(() => events.flatMap((event) => event.days
+    .filter((day) => day.date)
+    .map((day) => ({
+      date: day.date,
+      eventName: event.name,
+      dayName: day.name,
+      active: event.isActive,
+      closed: Boolean(day.closedAt),
+    }))), [events]);
 
   const createEvent = async () => {
     const names = dayNames.split(",").map((day) => day.trim()).filter(Boolean);
@@ -54,20 +86,36 @@ export function EventsClient({ events, canConfigure }: { events: EventData[]; ca
       toast.error(result.error ?? "Could not create event");
       return;
     }
-    toast.success("Event created");
+    toast.success("Event created. Start it when you are ready to take orders.");
     setName("");
     setStartDate("");
     setDayNames("Day 1, Day 2, Day 3");
     router.refresh();
   };
 
-  const toggleEvent = async (event: EventData) => {
-    const result = await setEventActiveAction(event.id, !event.isActive);
-    if (!result.ok) toast.error(result.error ?? "Could not update event");
-    else {
-      toast.success(event.isActive ? "Event closed" : "Event reopened");
-      router.refresh();
-    }
+  const requestEventToggle = (event: EventData) => {
+    const summary = {
+      orders: event.days.reduce((s, d) => s + d.orderCount, 0),
+      sales: event.days.reduce((s, d) => s + d.sales, 0),
+      expenses: event.days.reduce((s, d) => s + d.expenses, 0),
+      netProfit: event.days.reduce((s, d) => s + d.netProfit, 0),
+    };
+    setConfirm({ kind: "event", event, summary });
+  };
+
+  const runConfirm = async () => {
+    if (!confirm) return;
+    setConfirming(true);
+    const result = confirm.kind === "event"
+      ? await setEventActiveAction(confirm.event.id, !confirm.event.isActive)
+      : await closeEventDayAction(confirm.day.id, !confirm.day.closedAt);
+    setConfirming(false);
+    if (!result.ok) return toast.error(result.error ?? "Could not update event");
+    toast.success(confirm.kind === "event"
+      ? (confirm.event.isActive ? "Event closed" : "Event started")
+      : (confirm.day.closedAt ? "Event day reopened" : "Event day closed"));
+    setConfirm(null);
+    router.refresh();
   };
 
   return (
@@ -76,7 +124,7 @@ export function EventsClient({ events, canConfigure }: { events: EventData[]; ca
         <Card>
           <CardHeader>
             <CardTitle>Create an event</CardTitle>
-            <CardDescription>Name the event and configure its days (for example, Setup, Day 1, Day 2, Day 3).</CardDescription>
+            <CardDescription>Name the event and configure its days (for example, Setup, Day 1, Day 2, Day 3). Start it explicitly when operating.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-[1fr_1.5fr_180px_auto] md:items-end">
             <label className="text-xs font-medium text-[#70584c]">
@@ -99,6 +147,23 @@ export function EventsClient({ events, canConfigure }: { events: EventData[]; ca
         </Card>
       )}
 
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2"><CalendarDays className="h-5 w-5 text-[#a83f21]" /> Event calendar</CardTitle>
+            <CardDescription>Configured event days stay synced with this calendar.</CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}>Previous</Button>
+            <span className="min-w-32 text-center text-sm font-semibold text-[#31211a]">{calendarMonth.toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", month: "long", year: "numeric" })}</span>
+            <Button size="sm" variant="outline" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}>Next</Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <EventCalendar month={calendarMonth} entries={calendarEntries} />
+        </CardContent>
+      </Card>
+
       {events.length === 0 && (
         <Card><CardContent className="py-12 text-center text-sm text-[#806a5f]">No events yet. An owner can configure the first event above.</CardContent></Card>
       )}
@@ -114,11 +179,11 @@ export function EventsClient({ events, canConfigure }: { events: EventData[]; ca
                 <CardTitle className="flex items-center gap-2">
                   <CalendarDays className="h-5 w-5 text-[#a83f21]" /> {event.name}
                 </CardTitle>
-                <CardDescription>{event.days.length} configured days · {event.isActive ? "Active for order assignment" : "Closed"}</CardDescription>
+                <CardDescription>{event.days.length} configured days · {event.isActive ? "Active for order assignment" : "Scheduled or closed"}</CardDescription>
               </div>
               {canConfigure && (
-                <Button size="sm" variant="outline" onClick={() => toggleEvent(event)}>
-                  {event.isActive ? "Close event" : "Reopen event"}
+                <Button size="sm" variant="outline" onClick={() => requestEventToggle(event)}>
+                  {event.isActive ? "Close event" : "Start / reopen event"}
                 </Button>
               )}
             </CardHeader>
@@ -130,13 +195,113 @@ export function EventsClient({ events, canConfigure }: { events: EventData[]; ca
               </div>
               <div className="grid gap-3 xl:grid-cols-2">
                 {event.days.map((day) => (
-                  <EventDayCard key={day.id} day={day} canConfigure={canConfigure} eventActive={event.isActive} />
+                  <EventDayCard
+                    key={day.id}
+                    day={day}
+                    canConfigure={canConfigure}
+                    eventActive={event.isActive}
+                    categories={categories}
+                    paymentMethods={paymentMethods}
+                    onToggle={(d) => setConfirm({ kind: "day", event, day: d })}
+                  />
                 ))}
               </div>
             </CardContent>
           </Card>
         );
       })}
+
+      {confirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#31211a]/40 p-4" onClick={() => !confirming && setConfirm(null)}>
+          <div className="w-full max-w-md rounded-xl border border-[#e6cfc0] bg-[#fffbf7] p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {confirm.kind === "event" && !confirm.event.isActive
+                  ? <CheckCircle2 className="h-5 w-5 text-[#205d3a]" />
+                  : <AlertTriangle className="h-5 w-5 text-[#a83f21]" />}
+                <h3 className="text-base font-semibold text-[#31211a]">
+                  {confirm.kind === "event"
+                    ? (confirm.event.isActive ? `Close ${confirm.event.name}?` : `Start ${confirm.event.name}?`)
+                    : (confirm.day.closedAt ? `Reopen ${confirm.day.name}?` : `Close ${confirm.day.name}?`)}
+                </h3>
+              </div>
+              <button type="button" onClick={() => setConfirm(null)} aria-label="Close" className="rounded-md p-1 text-[#806a5f] hover:bg-[#fbe7d8]"><X className="h-4 w-4" /></button>
+            </div>
+            {confirm.kind === "event" && !confirm.event.isActive && (
+              <p className="mt-3 text-sm text-[#70584c]">Orders can now be assigned to this event&apos;s open days and expenses can be recorded.</p>
+            )}
+            {confirm.kind === "event" && confirm.event.isActive && (
+              <div className="mt-3 space-y-2 rounded-lg border border-[#ead8cb] bg-white p-3 text-sm text-[#70584c]">
+                <p className="font-semibold text-[#31211a]">Close summary</p>
+                <div className="flex justify-between"><span>Orders</span><span className="tabular-nums">{confirm.summary.orders}</span></div>
+                <div className="flex justify-between"><span>Sales</span><span className="tabular-nums">{formatCurrency(confirm.summary.sales)}</span></div>
+                <div className="flex justify-between"><span>Event expenses</span><span className="tabular-nums">{formatCurrency(confirm.summary.expenses)}</span></div>
+                <div className="flex justify-between font-semibold text-[#31211a]"><span>Profit after expenses</span><span className="tabular-nums">{formatCurrency(confirm.summary.netProfit)}</span></div>
+                <p className="pt-1 text-xs text-[#a3897b]">Closing the event stops new event orders and expenses.</p>
+              </div>
+            )}
+            {confirm.kind === "day" && (
+              <div className="mt-3 space-y-2 rounded-lg border border-[#ead8cb] bg-white p-3 text-sm text-[#70584c]">
+                <p className="font-semibold text-[#31211a]">{confirm.day.closedAt ? "Reopen this day" : "Day close summary"}</p>
+                <div className="flex justify-between"><span>Orders</span><span className="tabular-nums">{confirm.day.orderCount}</span></div>
+                <div className="flex justify-between"><span>Sales</span><span className="tabular-nums">{formatCurrency(confirm.day.sales)}</span></div>
+                <div className="flex justify-between"><span>Expenses</span><span className="tabular-nums">{formatCurrency(confirm.day.expenses)}</span></div>
+                <div className="flex justify-between font-semibold text-[#31211a]"><span>Profit</span><span className="tabular-nums">{formatCurrency(confirm.day.netProfit)}</span></div>
+                <p className="pt-1 text-xs text-[#a3897b]">{confirm.day.closedAt ? "Orders and expenses can be recorded again." : "Orders and expenses for this day will be locked, independent of midnight."}</p>
+              </div>
+            )}
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setConfirm(null)} disabled={confirming} className="h-10 flex-1 rounded-[8px] border border-[#b28c79] bg-white text-sm font-medium text-[#31211a] hover:bg-[#fbe7d8]">Cancel</button>
+              <button type="button" onClick={runConfirm} disabled={confirming} className="h-10 flex-1 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white hover:bg-[#90361d] disabled:opacity-50">
+                {confirming ? "Working..." : "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EventCalendar({ month, entries }: {
+  month: Date;
+  entries: { date: string; eventName: string; dayName: string; active: boolean; closed: boolean }[];
+}) {
+  const key = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  const year = month.getFullYear();
+  const mon = month.getMonth();
+  const first = new Date(year, mon, 1);
+  const daysInMonth = new Date(year, mon + 1, 0).getDate();
+  const leading = first.getDay();
+  const cells = [...Array(leading).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, mon, i + 1))];
+  const todayKey = key(new Date());
+  return (
+    <div>
+      <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#a3897b]">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d}>{d}</div>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((cell, idx) => {
+          const cellKey = cell ? key(cell) : "";
+          const matches = cell ? entries.filter((e) => e.date.slice(0, 10) === cellKey) : [];
+          return (
+            <div key={idx} className={cn("min-h-[54px] rounded-lg border p-1 text-xs", cell ? "border-[#ead8cb] bg-white" : "border-transparent", cellKey === todayKey && "ring-1 ring-[#a83f21]")}>
+              {cell && <>
+                <div className="font-medium text-[#70584c]">{cell.getDate()}</div>
+                {matches.map((entry, i) => (
+                  <div key={i} title={`${entry.eventName} · ${entry.dayName}`} className={cn("mt-0.5 truncate rounded px-1 py-0.5 text-[10px] font-medium", entry.active ? "bg-[#f0c2aa] text-[#7a2f1e]" : "bg-[#e5f3df] text-[#205d3a]")}>
+                    {entry.closed ? "✓ " : ""}{entry.eventName}
+                  </div>
+                ))}
+              </>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#806a5f]">
+        <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#f0c2aa]" /> Active event day</span>
+        <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#e5f3df]" /> Scheduled / closed event day</span>
+      </div>
     </div>
   );
 }
@@ -150,14 +315,21 @@ function Summary({ label, value, icon }: { label: string; value: number; icon: R
   );
 }
 
-function EventDayCard({ day, canConfigure, eventActive }: { day: EventDayData; canConfigure: boolean; eventActive: boolean }) {
+function EventDayCard({ day, canConfigure, eventActive, categories, paymentMethods, onToggle }: {
+  day: EventDayData;
+  canConfigure: boolean;
+  eventActive: boolean;
+  categories: string[];
+  paymentMethods: string[];
+  onToggle: (day: EventDayData) => void;
+}) {
   const router = useRouter();
   const [name, setName] = useState(day.name);
   const [date, setDate] = useState(day.date);
-  const [category, setCategory] = useState("Event costs");
+  const [category, setCategory] = useState(categories[0] ?? "Event costs");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [paymentMethod, setPaymentMethod] = useState(paymentMethods[0] ?? "CASH");
   const [saving, setSaving] = useState(false);
 
   const saveDay = async () => {
@@ -201,6 +373,7 @@ function EventDayCard({ day, canConfigure, eventActive }: { day: EventDayData; c
             Date
             <input disabled={!canConfigure} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 h-9 rounded-md border border-[#dcc3b2] px-2 text-sm text-[#31211a] disabled:bg-[#fbf5ee]" />
           </label>
+          {canConfigure && eventActive && <Button size="sm" variant="outline" onClick={() => onToggle(day)}>{day.closedAt ? "Reopen day" : "Close day"}</Button>}
           {canConfigure && <Button size="sm" variant="outline" onClick={saveDay}>Save day</Button>}
         </div>
       </div>
@@ -210,14 +383,16 @@ function EventDayCard({ day, canConfigure, eventActive }: { day: EventDayData; c
         <DayMetric label="Expenses" value={formatCurrency(day.expenses)} />
         <DayMetric label="Profit" value={formatCurrency(day.netProfit)} />
       </div>
-      {eventActive && (
+      {eventActive && !day.closedAt && (
         <div className="grid gap-2 rounded-lg bg-[#fbf5ee] p-3 sm:grid-cols-2">
-          <input aria-label="Expense category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category" className="h-9 rounded-md border border-[#dcc3b2] bg-white px-2 text-xs" />
+          <select aria-label="Expense category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border border-[#dcc3b2] bg-white px-2 text-xs">
+            {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
           <input aria-label="Expense description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What was this expense for?" className="h-9 rounded-md border border-[#dcc3b2] bg-white px-2 text-xs" />
           <input aria-label="Expense amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="h-9 rounded-md border border-[#dcc3b2] bg-white px-2 text-xs" />
           <div className="flex gap-2">
             <select aria-label="Expense payment method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-[#dcc3b2] bg-white px-2 text-xs">
-              <option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option><option value="OTHER">Other</option>
+              {paymentMethods.map((method) => <option key={method} value={method}>{method.replace("_", " ")}</option>)}
             </select>
             <Button size="sm" onClick={addExpense} disabled={saving || !description.trim() || Number(amount) <= 0}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Expense
@@ -235,7 +410,8 @@ function EventDayCard({ day, canConfigure, eventActive }: { day: EventDayData; c
           ))}
         </div>
       )}
-      {!eventActive && <p className="mt-3 text-xs text-[#806a5f]">Reopen this event to assign new orders or record expenses.</p>}
+      {day.closedAt && <p className="mt-3 text-xs text-[#806a5f]">Day closed. Orders and expenses are locked; reopen it to continue.</p>}
+      {!eventActive && <p className="mt-3 text-xs text-[#806a5f]">Start this event to assign new orders or record expenses.</p>}
     </section>
   );
 }

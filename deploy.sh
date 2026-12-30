@@ -126,7 +126,7 @@ if [ -n "$DOMAIN" ]; then
   echo "  Domain: http://$DOMAIN"
 fi
 echo ""
-echo "  Login:  owner@icedteahouse.com"
+echo "  Login:  admin@icedteahouse.com"
 echo "  Pass:   password123"
 echo ""
 echo "  PM2:    pm2 logs $APP_NAME"

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getDashboardData } from "@/lib/analytics";
 import { formatCurrency, startOfDay, endOfDay } from "@/lib/utils";
 import { NotificationsButton } from "@/components/layout/notifications";
+import { syncEventReminders } from "@/lib/event-reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function DashboardPage() {
   if (!session?.businessId) redirect("/login");
   if (session.role === "STAFF") redirect("/orders/new");
 
+  await syncEventReminders(session.businessId);
   const from = startOfDay();
   const to = endOfDay();
   const [data, todayOrders, refunds, returned] = await Promise.all([

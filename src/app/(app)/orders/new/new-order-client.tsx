@@ -20,7 +20,6 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
-import { requestDiscountApprovalAction } from "@/actions/notifications";
 
 type Product = {
   id: string;
@@ -57,6 +56,9 @@ export function NewOrderClient({
   cupHistory,
   phoneHistory,
   eventDays,
+  defaultEventDayId,
+  discountOptions,
+  paymentMethods: enabledPaymentMethods,
 }: {
   products: Product[];
   categories: Category[];
@@ -66,8 +68,12 @@ export function NewOrderClient({
   cupHistory: Record<string, CupHistoryEntry>;
   phoneHistory: Record<string, PhoneHistoryEntry>;
   eventDays: { id: string; name: string; eventName: string; date: string | null }[];
+  defaultEventDayId: string;
+  discountOptions: number[];
+  paymentMethods: string[];
 }) {
   const router = useRouter();
+  const visiblePayments = payments.filter((p) => enabledPaymentMethods.includes(p.v));
   const [online, setOnline] = useState(true);
   const [selectedCat, setSelectedCat] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -81,14 +87,12 @@ export function NewOrderClient({
   const [cupName, setCupName] = useState("");
   const [cupError, setCupError] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [eventDayId, setEventDayId] = useState("");
+  const [eventDayId, setEventDayId] = useState(defaultEventDayId);
   const [cashReceived, setCashReceived] = useState<number>(0);
   const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
   const [adjustmentOpen, setAdjustmentOpen] = useState(false);
   const [adjustPercent, setAdjustPercent] = useState(25);
   const [adjustReason, setAdjustReason] = useState("");
-  const [discountPending, setDiscountPending] = useState(false);
-  const [approvedBy, setApprovedBy] = useState<string | null>(null);
   const submitLock = useRef(false);
 
   useEffect(() => {
@@ -169,18 +173,17 @@ export function NewOrderClient({
   const change = paymentMethod === "CASH" && !isComplimentary ? Math.max(0, cashReceived - total) : 0;
   const shortfall = paymentMethod === "CASH" && !isComplimentary && cashReceived > 0 && cashReceived < total;
   const totalUnits = cart.reduce((s, i) => s + i.quantity, 0);
-  const canSave = !submitting && !discountPending && cart.length > 0 && !shortfall;
+  const canSave = !submitting && cart.length > 0 && !shortfall;
 
   const togglePreset = (pct: number) => {
     if (discountMode === "percent" && discount === pct) {
       setDiscount(0);
-      setApprovedBy(null);
+      setAdjustReason("");
     } else {
       setDiscountMode("percent");
       setDiscount(pct);
-      setApprovedBy(null);
+      setAdjustReason("");
     }
-    setDiscountPending(false);
   };
 
   const applyAdjustment = () => {
@@ -195,10 +198,12 @@ export function NewOrderClient({
       toast.error("Enter a percentage between 1 and 99");
       return;
     }
+    if (pct > 20 && !adjustReason.trim()) {
+      toast.error("A reason is required for discounts above 20%");
+      return;
+    }
     setDiscountMode("percent");
     setDiscount(pct);
-    setApprovedBy(staffName);
-    setDiscountPending(false);
     setAdjustmentOpen(false);
     toast.success(`Discount ${pct}% applied`);
   };
@@ -214,6 +219,8 @@ export function NewOrderClient({
     setSubmitting(true);
     const form = new FormData();
     form.append("discount", String(discountAmount));
+    form.append("discountPercent", String(discountMode === "percent" ? discount : (subtotal ? discountAmount / subtotal * 100 : 0)));
+    form.append("discountReason", discount > 20 ? adjustReason.trim() : "");
     form.append("customerName", name);
     form.append("customerPhone", customerPhone.trim());
     form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
@@ -226,6 +233,7 @@ export function NewOrderClient({
     form.append("eventDayId", eventDayId);
     const notes = [
       "Cup: " + name,
+      discount > 20 && adjustReason.trim() ? "Discount reason: " + adjustReason.trim() : "",
     ].filter(Boolean).join(" | ");
     form.append("notes", notes);
     for (const item of cart) {
@@ -260,9 +268,9 @@ export function NewOrderClient({
       setRemoved(null);
       setCupName("");
       setCupError("");
-      setEventDayId("");
+      setEventDayId(defaultEventDayId);
       setDiscount(0);
-      setApprovedBy(null);
+      setAdjustReason("");
       setCashReceived(0);
       setIsComplimentary(false);
       router.push("/orders/" + order.id);
@@ -508,7 +516,7 @@ export function NewOrderClient({
                 </button>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
-                {[5, 10, 15, 20].map((pct) => (
+                {discountOptions.map((pct) => (
                   <button
                     key={pct}
                     type="button"
@@ -538,19 +546,13 @@ export function NewOrderClient({
                   &gt;20%
                 </button>
               </div>
-              {discountPending && (
-                <div className="mt-2 flex items-center justify-between rounded-[8px] border border-[#ffe2ad] bg-[#fff7e8] px-2.5 py-1.5 text-[11px] text-[#704000]">
-                  <span>Waiting for approval · Save is blocked</span>
-                  <button type="button" onClick={() => setDiscountPending(false)} className="font-semibold underline">Cancel request</button>
-                </div>
-              )}
-              {approvedBy && <p className="mt-1 text-[11px] text-[#205d3a]">Approved by {approvedBy}</p>}
+              {discountMode === "percent" && discount > 20 && adjustReason.trim() && <p className="mt-1 text-[11px] text-[#205d3a]">Reason: {adjustReason}</p>}
             </div>
 
             <div>
               <p className="mb-1.5 text-xs font-medium text-[#70584c]">Payment</p>
               <div className="grid grid-cols-3 gap-1.5">
-                {payments.map(({ v, label, Icon }) => (
+                {visiblePayments.map(({ v, label, Icon }) => (
                   <button
                     key={v}
                     type="button"
@@ -625,7 +627,7 @@ export function NewOrderClient({
                 <input type="number" min={21} max={99} value={adjustPercent} onChange={(e) => setAdjustPercent(Number(e.target.value))} className="mt-1 h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none" />
               </label>
               <label className="block text-xs font-medium text-[#70584c]">
-                Reason
+                Reason (required)
                 <textarea rows={3} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Why this adjustment is needed" className="mt-1 w-full rounded-[8px] border border-[#d8b7a3] bg-white p-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none" />
               </label>
               <div className="space-y-1 rounded-[8px] border border-[#ead8cb] bg-white p-3 text-xs">
@@ -636,7 +638,7 @@ export function NewOrderClient({
             <div className="mt-auto flex gap-2 pt-4">
               <button type="button" onClick={() => setAdjustmentOpen(false)} className="h-10 flex-1 rounded-[8px] border border-[#b28c79] bg-white text-sm font-medium text-[#31211a] hover:bg-[#fbe7d8]">Cancel</button>
               <button type="button" onClick={sendAdjustment} className="h-10 flex-1 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white hover:bg-[#90361d]">
-                {canAuthorize ? "Approve on this device" : "Send request"}
+                Apply discount
               </button>
             </div>
           </div>

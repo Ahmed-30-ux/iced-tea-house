@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getBusinessSettings, isNotificationEnabled } from "@/lib/business-settings";
 import { generateNumber } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
 
@@ -42,6 +43,8 @@ export async function writeAudit(
 }
 
 export async function notify(businessId: string, type: string, title: string, message: string) {
+  const settings = await getBusinessSettings(businessId);
+  if (!isNotificationEnabled(settings, type)) return;
   await prisma.notification.create({ data: { businessId, type, title, message } });
 }
 
@@ -102,10 +105,20 @@ export async function createOrder(params: {
     ? "PAID"
     : params.paymentStatus ?? (total <= amountPaid ? "PAID" : amountPaid > 0 ? "PARTIALLY_PAID" : "UNPAID");
 
+  const recentNumbers = await prisma.order.findMany({
+    where: { businessId },
+    select: { orderNumber: true },
+    orderBy: { createdAt: "desc" },
+    take: 5000,
+  });
+  const highest = recentNumbers.reduce((max, o) => {
+    const match = /^#(\d+)$/.exec(o.orderNumber);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
   const order = await prisma.order.create({
     data: {
       businessId,
-      orderNumber: generateNumber("ORD"),
+      orderNumber: `#${Math.max(highest, recentNumbers.length) + 1}`,
       customerId: params.customerId || null,
       orderDate: params.orderDate ?? new Date(),
       status: (params.status as any) ?? "COMPLETED",
@@ -160,6 +173,17 @@ export async function createOrder(params: {
 
   if (order.status === "COMPLETED") {
     await completeOrder({ session: params.session, orderId: order.id });
+    const completedItems = await prisma.orderItem.aggregate({
+      where: { order: { businessId, status: "COMPLETED" } },
+      _sum: { quantity: true },
+    });
+    const drinksSold = completedItems._sum.quantity ?? 0;
+    const drinksThisOrder = params.items.reduce((total, item) => total + item.quantity, 0);
+    const previousTotal = Math.max(0, drinksSold - drinksThisOrder);
+    const reached = Math.floor(drinksSold / 100) * 100;
+    if (reached > 0 && Math.floor(previousTotal / 100) < Math.floor(drinksSold / 100)) {
+      await notify(businessId, "achievement", "Drink milestone reached!", `${drinksSold} drinks sold — you reached ${reached}!`);
+    }
   }
 
   return order;

@@ -26,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { updateBusinessInfoAction, updateProfileAction, changePasswordAction, updateCardFeeAction, getCardFeeAction, updateArchivedSectionsAction } from "@/actions/settings";
+import { updateBusinessInfoAction, updateProfileAction, changePasswordAction, updateCardFeeAction, getCardFeeAction, updateArchivedSectionsAction, saveBusinessPreferencesAction, deleteTeamMemberAction, type BusinessPreferences } from "@/actions/settings";
 import type { ArchivedSections } from "@/lib/archive-settings";
 import { registerUserAction } from "@/actions/auth";
 import { createCategoryAction, deleteCategoryAction } from "@/actions/categories";
@@ -36,28 +36,26 @@ type BusinessData = { name: string; tagline: string; instagram: string; currency
 type UserData = { id: string; name: string; email: string; role: string; active: boolean; createdAt: string };
 type CategoryData = { id: string; name: string; description: string | null; productCount: number };
 type LocationData = { id: string; name: string; address: string | null; phone: string | null; isActive: boolean };
-type AuditData = { id: string; userName: string; action: string; entityType: string | null; details: string | null; createdAt: string };
 
 const roleLabel: Record<string, string> = { OWNER: "Owner", MANAGER: "Manager", STAFF: "Staff" };
 const roleColor: Record<string, string> = { OWNER: "bg-[#f0c2aa] text-[#7a2f1e]", MANAGER: "bg-[#e5f3df] text-[#205d3a]", STAFF: "bg-[#f7ede3] text-[#70584c]" };
-
-const PAYMENT_METHODS = ["Cash", "Bank Transfer", "Card", "Other"];
-const EXPENSE_CATEGORIES = ["Rent", "Utilities", "Salaries", "Marketing", "Transport", "Packaging", "Maintenance", "Supplies", "Other"];
 
 export function SettingsClient({
   business,
   users,
   categories,
   locations,
-  audit,
   canManageArchivedSections,
+  canManagePreferences,
+  preferences,
 }: {
   business: BusinessData;
   users: UserData[];
   categories: CategoryData[];
   locations: LocationData[];
-  audit: AuditData[];
   canManageArchivedSections: boolean;
+  canManagePreferences: boolean;
+  preferences: BusinessPreferences;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState("business");
@@ -76,7 +74,6 @@ export function SettingsClient({
           <SettingTab active={tab === "preferences"} onClick={() => setTab("preferences")} icon={<Shield className="h-4 w-4" />} label="Payment & Expenses" />
           {canManageArchivedSections && <SettingTab active={tab === "archived"} onClick={() => setTab("archived")} icon={<Archive className="h-4 w-4" />} label="Archived Sections" />}
           <SettingTab active={tab === "account"} onClick={() => setTab("account")} icon={<KeyRound className="h-4 w-4" />} label="My Account" />
-          <SettingTab active={tab === "audit"} onClick={() => setTab("audit")} icon={<ScrollText className="h-4 w-4" />} label="Audit Log" />
         </div>
       </div>
 
@@ -90,10 +87,9 @@ export function SettingsClient({
         {tab === "locations" && (
           <LocationsSettings locations={locations} onAdd={() => setAddLocOpen(true)} />
         )}
-        {tab === "preferences" && <PreferencesSettings />}
+        {tab === "preferences" && <PreferencesSettings initial={preferences} canEdit={canManagePreferences} />}
         {tab === "archived" && canManageArchivedSections && <ArchivedSectionsSettings initial={business.archivedSections} />}
         {tab === "account" && <AccountSettings />}
-        {tab === "audit" && <AuditSettings audit={audit} />}
       </div>
 
       <Dialog open={addUserOpen} onOpenChange={setAddUserOpen}>
@@ -290,6 +286,7 @@ function BusinessSettings({ business, setBusy, busy }: { business: BusinessData;
 }
 
 function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; setBusy: (b: boolean) => void; busy: boolean }) {
+  const router = useRouter();
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
@@ -309,6 +306,7 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
               <TableHead>Role</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Joined</TableHead>
+              <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -335,6 +333,16 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
                   <Badge variant={u.active ? "success" : "neutral"}>{u.active ? "Active" : "Inactive"}</Badge>
                 </TableCell>
                 <TableCell className="text-xs text-[#806a5f]">{formatDateTime(u.createdAt)}</TableCell>
+                <TableCell className="text-right">
+                  <button type="button" aria-label={`Delete ${u.name}`} onClick={async () => {
+                    if (!window.confirm(`Delete ${u.name} from this team?`)) return;
+                    const result = await deleteTeamMemberAction(u.id);
+                    if (!result.ok) toast.error(result.error ?? "Could not delete team member");
+                    else { toast.success("Team member deleted"); router.refresh(); }
+                  }} className="rounded-md p-1.5 text-[#dcc3b2] hover:bg-[#fde8e3] hover:text-[#992f27]">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -440,11 +448,17 @@ function LocationsSettings({ locations, onAdd }: { locations: LocationData[]; on
   );
 }
 
-function PreferencesSettings() {
+function PreferencesSettings({ initial, canEdit }: { initial: BusinessPreferences; canEdit: boolean }) {
   const [cardFee, setCardFee] = useState(2.5);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const router = useRouter();
+  const [prefs, setPrefs] = useState(initial);
+  const [categoryInput, setCategoryInput] = useState("");
+  const [customInput, setCustomInput] = useState("");
+  const [discountSlots, setDiscountSlots] = useState<string[]>(() =>
+    [0, 1, 2, 3].map((i) => (initial.discountOptions[i] != null ? String(initial.discountOptions[i]) : ""))
+  );
 
   useState(() => {
     getCardFeeAction().then((res) => {
@@ -464,6 +478,16 @@ function PreferencesSettings() {
     } else {
       toast.error(res.error ?? "Failed to save");
     }
+  };
+
+  const savePreferences = async () => {
+    setSaving(true);
+    const discountOptions = [...new Set(discountSlots.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0 && v <= 20))].sort((a, b) => a - b);
+    const res = await saveBusinessPreferencesAction({ ...prefs, discountOptions });
+    setSaving(false);
+    if (!res.ok) return toast.error(res.error ?? "Could not save preferences");
+    toast.success("Settings saved");
+    router.refresh();
   };
 
   return (
@@ -499,12 +523,12 @@ function PreferencesSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Payment Methods</CardTitle>
-          <CardDescription>Accepted payment methods across the platform.</CardDescription>
+          <CardDescription>Choose which tender options are available on new orders.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
-            {PAYMENT_METHODS.map((m) => (
-              <Badge key={m} variant="secondary" className="rounded-full px-3 py-1">{m}</Badge>
+            {([["CASH", "Cash"], ["BANK_TRANSFER", "Bank transfer"], ["CARD", "Card"], ["OTHER", "Other"]] as const).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm text-[#5a4339]"><input disabled={!canEdit} type="checkbox" checked={prefs.paymentMethods.includes(key)} onChange={(e) => setPrefs({ ...prefs, paymentMethods: e.target.checked ? [...prefs.paymentMethods, key] : prefs.paymentMethods.filter((x) => x !== key) })} />{label}</label>
             ))}
           </div>
         </CardContent>
@@ -512,36 +536,56 @@ function PreferencesSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Expense Categories</CardTitle>
-          <CardDescription>Categories used to classify expenses and reports.</CardDescription>
+          <CardDescription>Categories used to classify expense records.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {EXPENSE_CATEGORIES.map((c) => (
-              <Badge key={c} variant="secondary" className="rounded-full px-3 py-1">{c}</Badge>
-            ))}
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">{prefs.expenseCategories.map((c) => <Badge key={c} variant="secondary" className="rounded-full px-3 py-1">{c}{canEdit && <button className="ml-2" onClick={() => setPrefs({ ...prefs, expenseCategories: prefs.expenseCategories.filter((x) => x !== c) })} aria-label={`Remove ${c}`}>×</button>}</Badge>)}</div>
+            {canEdit && <div className="flex gap-2"><Input value={categoryInput} onChange={(e) => setCategoryInput(e.target.value)} placeholder="Add category" /><Button variant="outline" onClick={() => { const c = categoryInput.trim(); if (c && !prefs.expenseCategories.includes(c)) setPrefs({ ...prefs, expenseCategories: [...prefs.expenseCategories, c] }); setCategoryInput(""); }}>Add</Button></div>}
           </div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Inventory Notifications</CardTitle>
-          <CardDescription>Alerts fire automatically when stock crosses configured reorder levels.</CardDescription>
+          <CardTitle>Customer Contacts</CardTitle>
+          <CardDescription>Export customer names and phone numbers only.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-[#70584c]">
-          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
-            <span>Low stock alerts</span><Badge variant="success">Enabled</Badge>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
-            <span>Out of stock alerts</span><Badge variant="success">Enabled</Badge>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
-            <span>Unpaid order reminders</span><Badge variant="success">Enabled</Badge>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-[#fbf5ee] px-4 py-3">
-            <span>Large expense alerts (&ge; 50,000)</span><Badge variant="success">Enabled</Badge>
-          </div>
+        <CardContent>
+          <a href="/api/customers/export" className="inline-flex h-9 items-center rounded-md bg-[#a83f21] px-4 text-sm font-medium text-white hover:bg-[#90361d]">
+            Export customer contacts
+          </a>
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader><CardTitle>Order discount options</CardTitle><CardDescription>Set up to four preset percentages (1–20%). Discounts above 20% still require a reason.</CardDescription></CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          {discountSlots.map((slot, index) => (
+            <label key={index} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+              <span className="text-xs text-[#806a5f]">Option {index + 1}</span>
+              <input
+                disabled={!canEdit}
+                type="number"
+                min="1"
+                max="20"
+                step="1"
+                value={slot}
+                onChange={(e) => setDiscountSlots((current) => current.map((v, i) => (i === index ? e.target.value : v)))}
+                className="h-8 w-16 rounded border border-[#e6cfc0] px-2 text-sm focus:border-[#a83f21] focus:outline-none"
+              />
+              <span>%</span>
+            </label>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>Manage notification categories and add custom notices.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {Object.entries({ lowStock: "Low stock", outOfStock: "Out of stock", unpaidOrders: "Unpaid orders", largeExpenses: "Large expenses", eventReminders: "Upcoming events", achievements: "Drink milestones" }).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input disabled={!canEdit} type="checkbox" checked={prefs.notifications[key] !== false} onChange={(e) => setPrefs({ ...prefs, notifications: { ...prefs.notifications, [key]: e.target.checked } })} />{label}</label>)}
+          <div className="space-y-2">{prefs.customNotifications.map((notice) => <div key={notice} className="flex items-center justify-between rounded-md bg-[#fbf5ee] px-3 py-2 text-sm">{notice}{canEdit && <button onClick={() => setPrefs({ ...prefs, customNotifications: prefs.customNotifications.filter((x) => x !== notice) })} aria-label="Remove custom notification">×</button>}</div>)}</div>
+          {canEdit && <div className="flex gap-2"><Input value={customInput} onChange={(e) => setCustomInput(e.target.value)} placeholder="Custom notification message" /><Button variant="outline" onClick={() => { const notice = customInput.trim(); if (notice) setPrefs({ ...prefs, customNotifications: [...prefs.customNotifications, notice] }); setCustomInput(""); }}>Add</Button></div>}
+        </CardContent>
+      </Card>
+      {canEdit && <Button onClick={savePreferences} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save preference changes</Button>}
     </div>
   );
 }
@@ -681,40 +725,3 @@ function AccountSettings() {
   );
 }
 
-function AuditSettings({ audit }: { audit: AuditData[] }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Audit Log</CardTitle>
-        <CardDescription>Every important action, tracked automatically.</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Details</TableHead>
-              <TableHead className="text-right">Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {audit.length === 0 && (
-              <TableRow><TableCell colSpan={4} className="py-10 text-center text-[#a3897b]">No activity recorded yet</TableCell></TableRow>
-            )}
-            {audit.map((a) => (
-              <TableRow key={a.id}>
-                <TableCell className="text-sm font-medium text-[#5a4339]">{a.userName}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{a.action}</Badge>
-                </TableCell>
-                <TableCell className="max-w-[22rem] truncate text-xs text-[#806a5f]">{a.details ?? "—"}</TableCell>
-                <TableCell className="text-right text-xs text-[#806a5f]">{formatDateTime(a.createdAt)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
-}

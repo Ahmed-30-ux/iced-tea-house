@@ -78,7 +78,7 @@ After seeding, use any of these accounts:
 
 | Role | Email | Password |
 |------|-------|----------|
-| Owner | owner@icedteahouse.com | password123 |
+| Owner | admin@icedteahouse.com | password123 |
 | Manager | manager@icedteahouse.com | password123 |
 | Staff | staff@icedteahouse.com | password123 |
 

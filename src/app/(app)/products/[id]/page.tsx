@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
@@ -86,7 +88,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             </p>
           </div>
         </div>
-        <AdjustStockButton productId={product.id} productName={product.name} />
+        <div className="flex items-center gap-2">
+          <AdjustStockButton productId={product.id} productName={product.name} />
+          <Link href="/products" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#b28c79] bg-white px-3 text-sm font-medium text-[#5a4339] hover:bg-[#fbe7d8]">
+            <ArrowLeft className="h-4 w-4" /> Exit to Menu
+          </Link>
+        </div>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
