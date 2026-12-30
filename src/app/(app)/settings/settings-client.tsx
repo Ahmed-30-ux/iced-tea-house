@@ -287,6 +287,22 @@ function BusinessSettings({ business, setBusy, busy }: { business: BusinessData;
 
 function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; setBusy: (b: boolean) => void; busy: boolean }) {
   const router = useRouter();
+  const [pendingDelete, setPendingDelete] = useState<UserData | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    const result = await deleteTeamMemberAction(pendingDelete.id);
+    setDeleting(false);
+    if (!result.ok) toast.error(result.error ?? "Could not delete team member");
+    else {
+      toast.success("Team member deleted");
+      setPendingDelete(null);
+      router.refresh();
+    }
+  };
+
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
@@ -334,12 +350,7 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
                 </TableCell>
                 <TableCell className="text-xs text-[#806a5f]">{formatDateTime(u.createdAt)}</TableCell>
                 <TableCell className="text-right">
-                  <button type="button" aria-label={`Delete ${u.name}`} onClick={async () => {
-                    if (!window.confirm(`Delete ${u.name} from this team?`)) return;
-                    const result = await deleteTeamMemberAction(u.id);
-                    if (!result.ok) toast.error(result.error ?? "Could not delete team member");
-                    else { toast.success("Team member deleted"); router.refresh(); }
-                  }} className="rounded-md p-1.5 text-[#dcc3b2] hover:bg-[#fde8e3] hover:text-[#992f27]">
+                  <button type="button" aria-label={`Delete ${u.name}`} onClick={() => setPendingDelete(u)} className="rounded-md p-1.5 text-[#dcc3b2] hover:bg-[#fde8e3] hover:text-[#992f27]">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </TableCell>
@@ -348,6 +359,25 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
           </TableBody>
         </Table>
       </CardContent>
+      <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}>
+        {pendingDelete && (
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Delete team member?</DialogTitle>
+              <DialogDescription>
+                {pendingDelete.name} ({pendingDelete.email}) will be removed from this team. This cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPendingDelete(null)} disabled={deleting}>Cancel</Button>
+              <Button type="button" onClick={confirmDelete} disabled={deleting}>
+                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Delete member
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </Card>
   );
 }

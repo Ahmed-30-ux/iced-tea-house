@@ -20,6 +20,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Product = {
   id: string;
@@ -90,6 +91,7 @@ export function NewOrderClient({
   const [eventDayId, setEventDayId] = useState(defaultEventDayId);
   const [cashReceived, setCashReceived] = useState<number>(0);
   const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [adjustmentOpen, setAdjustmentOpen] = useState(false);
   const [adjustPercent, setAdjustPercent] = useState(25);
   const [adjustReason, setAdjustReason] = useState("");
@@ -156,10 +158,9 @@ export function NewOrderClient({
     setRemoved(null);
   };
   const clearCart = () => {
-    if (!cart.length) return;
-    if (!window.confirm("Clear all items in this order?")) return;
     setCart([]);
     setRemoved(null);
+    setConfirmClear(false);
   };
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
@@ -377,7 +378,7 @@ export function NewOrderClient({
               Current order <span className="ml-1 rounded-full bg-[#fbe7d8] px-2 py-0.5 text-xs font-medium text-[#7a2f1e]">{totalUnits} items</span>
             </h2>
             {cart.length > 0 && (
-              <button type="button" onClick={clearCart} className="text-xs text-[#806a5f] hover:text-[#992f27]">Clear</button>
+              <button type="button" onClick={() => setConfirmClear(true)} className="text-xs text-[#806a5f] hover:text-[#992f27]">Clear</button>
             )}
           </div>
 
@@ -644,6 +645,20 @@ export function NewOrderClient({
           </div>
         </div>
       )}
+      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Clear all items?</DialogTitle>
+            <DialogDescription>
+              All {cart.length} item{cart.length === 1 ? "" : "s"} will be removed from this order.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button type="button" onClick={() => setConfirmClear(false)} className="h-9 rounded-lg border border-[#dcc3b2] px-4 text-sm font-medium text-[#5a4339] hover:bg-[#fbf5ee]">Cancel</button>
+            <button type="button" onClick={clearCart} className="h-9 rounded-lg bg-[#a83f21] px-4 text-sm font-semibold text-white hover:bg-[#90361d]">Clear order</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
