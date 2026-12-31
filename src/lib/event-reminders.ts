@@ -15,7 +15,7 @@ export type UpcomingEventInfo = {
 export async function getUpcomingEventInfo(businessId: string): Promise<UpcomingEventInfo | null> {
   const days = await prisma.eventDay.findMany({
     where: { date: { not: null }, event: { businessId } },
-    include: { event: { select: { name: true, isActive: true } } },
+    include: { event: { select: { name: true, isActive: true, startedAt: true } } },
     orderBy: { date: "asc" },
   });
   const today = new Date(PKT_DATE_KEY(new Date()) + "T12:00:00+05:00");
@@ -28,7 +28,7 @@ export async function getUpcomingEventInfo(businessId: string): Promise<Upcoming
         dayName: day.name,
         date: dateKey,
         daysAway: diff,
-        active: day.event.isActive && !day.closedAt,
+        active: day.event.isActive && Boolean(day.event.startedAt) && !day.closedAt,
       };
     })
     .filter((d) => d.daysAway >= 0 && d.daysAway <= 3)

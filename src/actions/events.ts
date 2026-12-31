@@ -111,7 +111,7 @@ export async function createEventExpenseAction(input: {
     const session = await requireAuth();
     if (!session.businessId) return { ok: false, error: "No business" };
     const day = await prisma.eventDay.findFirst({
-      where: { id: input.eventDayId, closedAt: null, event: { businessId: session.businessId, isActive: true } },
+      where: { id: input.eventDayId, closedAt: null, event: { businessId: session.businessId, isActive: true, startedAt: { not: null } } },
       select: { id: true },
     });
     if (!day) return { ok: false, error: "Active event day not found" };

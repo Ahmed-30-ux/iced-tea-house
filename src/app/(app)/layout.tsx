@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       if (session.role === "STAFF") {
         const [activeCount, nextEvent] = await Promise.all([
           prisma.event.count({
-            where: { businessId: session.businessId, isActive: true, days: { some: { closedAt: null } } },
+            where: { businessId: session.businessId, isActive: true, startedAt: { not: null }, days: { some: { closedAt: null } } },
           }),
           getUpcomingEventInfo(session.businessId),
         ]);

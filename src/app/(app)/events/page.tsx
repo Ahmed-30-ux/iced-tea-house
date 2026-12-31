@@ -32,7 +32,7 @@ export default async function EventsPage() {
   ]);
 
   const orderedEvents = [...events].sort((a, b) => {
-    const rank = (e: typeof a) => (e.closedAt ? 2 : e.isActive ? 0 : 1);
+    const rank = (e: typeof a) => (e.closedAt ? 2 : e.isActive && e.startedAt ? 0 : 1);
     return rank(a) - rank(b) || b.createdAt.getTime() - a.createdAt.getTime();
   });
 
@@ -46,7 +46,7 @@ export default async function EventsPage() {
         events={orderedEvents.map((event) => ({
           id: event.id,
           name: event.name,
-          isActive: event.isActive,
+          isActive: Boolean(event.isActive && event.startedAt),
           days: event.days.map((day) => {
             const sales = day.orders.reduce((sum, order) => sum + order.total, 0);
             const grossProfit = day.orders.reduce((sum, order) => sum + order.grossProfit, 0);

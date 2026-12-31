@@ -13,7 +13,7 @@ export default async function EventExpensesPage() {
   if (session.role !== "STAFF") redirect("/events");
   const [days, settings] = await Promise.all([
     prisma.eventDay.findMany({
-      where: { closedAt: null, event: { businessId: session.businessId, isActive: true } },
+      where: { closedAt: null, event: { businessId: session.businessId, isActive: true, startedAt: { not: null } } },
       include: { event: { select: { name: true } } },
       orderBy: [{ date: "asc" }, { dayNumber: "asc" }],
     }),

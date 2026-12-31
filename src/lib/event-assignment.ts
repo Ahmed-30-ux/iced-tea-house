@@ -58,7 +58,7 @@ export function pickEventDay(days: AssignableEventDay[], now = new Date()): Even
  */
 export async function resolveEventDayForToday(businessId: string): Promise<EventDayAssignment> {
   const days = await prisma.eventDay.findMany({
-    where: { date: { not: null }, event: { businessId, isActive: true } },
+    where: { date: { not: null }, event: { businessId, isActive: true, startedAt: { not: null } } },
     include: { event: { select: { name: true, startedAt: true } } },
     orderBy: [{ event: { startedAt: "desc" } }, { dayNumber: "asc" }],
   });
