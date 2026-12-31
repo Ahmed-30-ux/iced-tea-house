@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, roleAtLeast } from "@/lib/auth";
 import { createOrder, completeOrder, cancelOrder, updateOrderStatus, addPayment } from "@/lib/business";
 import { createOrderSchema, parseForm } from "@/lib/validations";
+import { resolveEventDayForToday } from "@/lib/event-assignment";
 import { ok, fail, handleActionError, type ActionResult } from "@/lib/actions";
 
 function num(v: any) {
@@ -71,7 +72,6 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
       orderType: String(formData.get("orderType") ?? "") || null,
       isComplimentary: formData.get("isComplimentary") === "true",
       source: String(formData.get("source") ?? "") || null,
-      eventDayId: String(formData.get("eventDayId") ?? "") || null,
     };
 
     const parsed = createOrderSchema.safeParse(input);
@@ -86,15 +86,8 @@ export async function createOrderAction(prevState: any, formData: FormData): Pro
     }
 
     const customerId = await resolveCustomerId(session.businessId, parsed.data);
-    const eventDayId = String(formData.get("eventDayId") ?? "") || null;
-    if (eventDayId) {
-      const eventDay = await prisma.eventDay.findFirst({
-        where: { id: eventDayId, closedAt: null, event: { businessId: session.businessId, isActive: true } },
-        select: { id: true },
-      });
-      if (!eventDay) return fail("Selected event day is no longer available");
-    }
-    const order = await createOrder({ session, ...parsed.data, customerId, eventDayId, status: "COMPLETED" });
+    const assignment = await resolveEventDayForToday(session.businessId);
+    const order = await createOrder({ session, ...parsed.data, customerId, eventDayId: assignment.dayId, status: "COMPLETED" });
     return ok(order);
   } catch (e) {
     return handleActionError(e);

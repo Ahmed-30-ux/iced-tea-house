@@ -56,8 +56,7 @@ export function NewOrderClient({
   staffName,
   cupHistory,
   phoneHistory,
-  eventDays,
-  defaultEventDayId,
+  eventAssignment,
   discountOptions,
   paymentMethods: enabledPaymentMethods,
 }: {
@@ -68,8 +67,7 @@ export function NewOrderClient({
   staffName: string;
   cupHistory: Record<string, CupHistoryEntry>;
   phoneHistory: Record<string, PhoneHistoryEntry>;
-  eventDays: { id: string; name: string; eventName: string; date: string | null }[];
-  defaultEventDayId: string;
+  eventAssignment: { activeLabel: string | null; closedLabel: string | null };
   discountOptions: number[];
   paymentMethods: string[];
 }) {
@@ -88,7 +86,6 @@ export function NewOrderClient({
   const [cupName, setCupName] = useState("");
   const [cupError, setCupError] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [eventDayId, setEventDayId] = useState(defaultEventDayId);
   const [cashReceived, setCashReceived] = useState<number>(0);
   const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -220,8 +217,16 @@ export function NewOrderClient({
     setSubmitting(true);
     const form = new FormData();
     form.append("discount", String(discountAmount));
-    form.append("discountPercent", String(discountMode === "percent" ? discount : (subtotal ? discountAmount / subtotal * 100 : 0)));
-    form.append("discountReason", discount > 20 ? adjustReason.trim() : "");
+    const effectivePercent = discountMode === "percent" ? discount : (subtotal ? discountAmount / subtotal * 100 : 0);
+    const reason = effectivePercent > 20 ? adjustReason.trim() : "";
+    if (effectivePercent > 20 && !reason) {
+      submitLock.current = false;
+      setSubmitting(false);
+      toast.error("A reason is required for discounts above 20%");
+      return;
+    }
+    form.append("discountPercent", String(effectivePercent));
+    form.append("discountReason", reason);
     form.append("customerName", name);
     form.append("customerPhone", customerPhone.trim());
     form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
@@ -231,10 +236,9 @@ export function NewOrderClient({
     form.append("orderType", "DINE_IN");
     form.append("isComplimentary", String(isComplimentary));
     form.append("source", "WALK_IN");
-    form.append("eventDayId", eventDayId);
     const notes = [
       "Cup: " + name,
-      discount > 20 && adjustReason.trim() ? "Discount reason: " + adjustReason.trim() : "",
+      reason ? "Discount reason: " + reason : "",
     ].filter(Boolean).join(" | ");
     form.append("notes", notes);
     for (const item of cart) {
@@ -269,7 +273,6 @@ export function NewOrderClient({
       setRemoved(null);
       setCupName("");
       setCupError("");
-      setEventDayId(defaultEventDayId);
       setDiscount(0);
       setAdjustReason("");
       setCashReceived(0);
@@ -463,22 +466,14 @@ export function NewOrderClient({
                 />
               </div>
             </div>
-            {eventDays.length > 0 && (
-              <div>
-                <label htmlFor="eventDay" className="mb-1 block text-xs font-medium text-[#70584c]">Event (optional)</label>
-                <select
-                  id="eventDay"
-                  value={eventDayId}
-                  onChange={(e) => setEventDayId(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-[#d8b7a3] bg-white px-3 text-sm text-[#31211a] focus:border-[#a83f21] focus:outline-none"
-                >
-                  <option value="">Regular order</option>
-                  {eventDays.map((day) => (
-                    <option key={day.id} value={day.id}>
-                      {day.eventName} · {day.name}{day.date ? ` · ${new Date(day.date).toLocaleDateString()}` : ""}
-                    </option>
-                  ))}
-                </select>
+            {eventAssignment.activeLabel && (
+              <div className="rounded-[8px] border border-[#e6cfc0] bg-[#fff3e8] px-3 py-2 text-xs text-[#7a2f1e]">
+                Automatically assigned to <span className="font-semibold">{eventAssignment.activeLabel}</span> for today.
+              </div>
+            )}
+            {eventAssignment.closedLabel && (
+              <div className="rounded-[8px] border border-[#e6cfc0] bg-[#fbf5ee] px-3 py-2 text-xs text-[#70584c]">
+                {eventAssignment.closedLabel} is closed today. New orders are recorded as regular orders.
               </div>
             )}
             {cupError && <p className="-mt-2 text-[11px] text-[#992f27]">{cupError}</p>}

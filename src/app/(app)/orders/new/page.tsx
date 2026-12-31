@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { extractCupName, normalizeCupName } from "@/lib/cup-names";
 import { getBusinessSettings } from "@/lib/business-settings";
+import { resolveEventDayForToday } from "@/lib/event-assignment";
 import { NewOrderClient } from "./new-order-client";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function NewOrderPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const ninetyDaysAgo = new Date(startOfToday.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-  const [products, categories, drinksSoldToday, recentCupOrders, eventDays, settings] = await Promise.all([
+  const [products, categories, drinksSoldToday, recentCupOrders, eventAssignment, settings] = await Promise.all([
     prisma.product.findMany({
       where: { businessId: session.businessId, status: { not: "DISCONTINUED" } },
       orderBy: { name: "asc" },
@@ -34,11 +35,7 @@ export default async function NewOrderPage() {
       select: { id: true, orderNumber: true, orderDate: true, notes: true },
       orderBy: { orderDate: "desc" },
     }),
-    prisma.eventDay.findMany({
-      where: { closedAt: null, event: { businessId: session.businessId, isActive: true } },
-      include: { event: { select: { name: true } } },
-      orderBy: [{ event: { createdAt: "desc" } }, { dayNumber: "asc" }],
-    }),
+    resolveEventDayForToday(session.businessId),
     getBusinessSettings(session.businessId),
   ]);
 
@@ -74,8 +71,6 @@ export default async function NewOrderPage() {
     if (!phoneHistory[phone]) phoneHistory[phone] = { name: o.customer?.name || "", count: 0, lastDate: o.orderDate.toISOString(), lastOrderNumber: o.orderNumber, lastOrderId: o.id };
     phoneHistory[phone].count += 1;
   }
-  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
-  const defaultEventDayId = eventDays.find((day) => day.date?.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }) === todayKey)?.id ?? "";
 
   return (
     <NewOrderClient
@@ -96,13 +91,10 @@ export default async function NewOrderPage() {
       canAuthorize={session.role !== "STAFF"}
       drinksSoldToday={drinksSoldToday}
       staffName={session.name}
-      eventDays={eventDays.map((day) => ({
-        id: day.id,
-        name: day.name,
-        eventName: day.event.name,
-        date: day.date?.toISOString() ?? null,
-      }))}
-      defaultEventDayId={defaultEventDayId}
+      eventAssignment={{
+        activeLabel: eventAssignment.dayId ? `${eventAssignment.eventName} · ${eventAssignment.dayName}` : null,
+        closedLabel: eventAssignment.closedDay ? `${eventAssignment.closedDay.eventName} · ${eventAssignment.closedDay.dayName}` : null,
+      }}
       discountOptions={settings.discountOptions}
       paymentMethods={settings.paymentMethods}
     />

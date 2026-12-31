@@ -31,6 +31,11 @@ export default async function EventsPage() {
     getBusinessSettings(session.businessId),
   ]);
 
+  const orderedEvents = [...events].sort((a, b) => {
+    const rank = (e: typeof a) => (e.closedAt ? 2 : e.isActive ? 0 : 1);
+    return rank(a) - rank(b) || b.createdAt.getTime() - a.createdAt.getTime();
+  });
+
   return (
     <div>
       <PageHeader title="Events" description="Event days, sales, expenses, and profit" />
@@ -38,7 +43,7 @@ export default async function EventsPage() {
         canConfigure={session.role === "OWNER"}
         categories={settings.expenseCategories}
         paymentMethods={settings.paymentMethods}
-        events={events.map((event) => ({
+        events={orderedEvents.map((event) => ({
           id: event.id,
           name: event.name,
           isActive: event.isActive,

@@ -373,7 +373,7 @@ function EventDayCard({ day, canConfigure, eventActive, categories, paymentMetho
             Date
             <input disabled={!canConfigure} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 h-9 rounded-md border border-[#dcc3b2] px-2 text-sm text-[#31211a] disabled:bg-[#fbf5ee]" />
           </label>
-          {canConfigure && eventActive && <Button size="sm" variant="outline" onClick={() => onToggle(day)}>{day.closedAt ? "Reopen day" : "Close day"}</Button>}
+          {canConfigure && <Button size="sm" variant="outline" onClick={() => onToggle(day)}>{day.closedAt ? "Reopen day" : "Close day"}</Button>}
           {canConfigure && <Button size="sm" variant="outline" onClick={saveDay}>Save day</Button>}
         </div>
       </div>
