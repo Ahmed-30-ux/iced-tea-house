@@ -96,11 +96,7 @@ export function Sidebar({
       </nav>
 
       <div className="shrink-0 border-t border-[#e6cfc0] px-3 py-3">
-        <div className="rounded-[8px] bg-[#fdf2e7] px-2.5 py-2">
-          <p className="truncate text-sm font-semibold text-[#31211a]">{session.name}</p>
-          <p className="text-xs text-[#70584c]">{session.role}</p>
-        </div>
-        <form action={logoutAction} className="mt-2">
+        <form action={logoutAction}>
           <button type="submit" className={cn(linkClass("/login"))}>Sign out</button>
         </form>
       </div>

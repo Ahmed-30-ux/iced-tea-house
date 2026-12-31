@@ -65,15 +65,6 @@ async function main() {
       role: "OWNER",
     },
   });
-  const manager = await prisma.user.create({
-    data: {
-      businessId: business.id,
-      name: "Sara Ahmed",
-      email: "manager@icedteahouse.com",
-      passwordHash,
-      role: "MANAGER",
-    },
-  });
   const staff = await prisma.user.create({
     data: {
       businessId: business.id,
@@ -216,7 +207,7 @@ async function main() {
           totalCogs: isCompleted ? totalCogs : 0,
           grossProfit: isCompleted ? Math.round((total - totalCogs) * 100) / 100 : 0,
           amountPaid: isPaid ? total : Math.random() > 0.5 ? Math.round(total * 0.5) : 0,
-          userId: [owner.id, manager.id, staff.id][randomInt(0, 2)],
+          userId: [owner.id, staff.id][randomInt(0, 1)],
         },
       });
 
@@ -419,7 +410,7 @@ async function main() {
           amount: Math.max(500, amount),
           paymentMethod: paymentMethod as any,
           date,
-          userId: [owner.id, manager.id][randomInt(0, 1)],
+          userId: owner.id,
         },
       });
 
@@ -472,8 +463,7 @@ async function main() {
 
   console.log(`Seed complete.`);
   console.log(`Business: ${business.name} (${business.id})`);
-  console.log(`Owner login: admin@icedteahouse.com / password123`);
-  console.log(`Manager login: manager@icedteahouse.com / password123`);
+  console.log(`Admin login: admin@icedteahouse.com / password123`);
   console.log(`Staff login: staff@icedteahouse.com / password123`);
 }
 

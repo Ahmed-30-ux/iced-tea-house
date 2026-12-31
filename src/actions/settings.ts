@@ -95,7 +95,7 @@ export async function updateArchivedSectionsAction(
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can change archived sections" };
+    if (session.role !== "OWNER") return { ok: false, error: "Only an admin can change archived sections" };
     if (!session.businessId) return { ok: false, error: "No business" };
     const business = await prisma.business.findUnique({ where: { id: session.businessId } });
     if (!business) return { ok: false, error: "Business not found" };
@@ -121,13 +121,13 @@ export async function updateArchivedSectionsAction(
 export async function deleteTeamMemberAction(userId: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER" || !session.businessId) return { ok: false, error: "Owner access required" };
+    if (session.role !== "OWNER" || !session.businessId) return { ok: false, error: "Admin access required" };
     if (userId === session.id) return { ok: false, error: "You cannot delete your own account" };
     const target = await prisma.user.findFirst({ where: { id: userId, businessId: session.businessId } });
     if (!target) return { ok: false, error: "Team member not found" };
     if (target.role === "OWNER") {
       const ownerCount = await prisma.user.count({ where: { businessId: session.businessId, role: "OWNER", active: true } });
-      if (ownerCount <= 1) return { ok: false, error: "The business must keep at least one active owner" };
+      if (ownerCount <= 1) return { ok: false, error: "The business must keep at least one active admin" };
     }
     await prisma.user.delete({ where: { id: userId } });
     return { ok: true };
@@ -147,7 +147,7 @@ export type BusinessPreferences = {
 export async function saveBusinessPreferencesAction(value: BusinessPreferences): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER" || !session.businessId) return { ok: false, error: "Owner access required" };
+    if (session.role !== "OWNER" || !session.businessId) return { ok: false, error: "Admin access required" };
     const business = await prisma.business.findUnique({ where: { id: session.businessId } });
     if (!business) return { ok: false, error: "Business not found" };
     const prior = business.settings ? JSON.parse(business.settings) : {};

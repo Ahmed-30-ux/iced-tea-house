@@ -12,7 +12,7 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
-  role: "OWNER" | "MANAGER" | "STAFF";
+  role: "OWNER" | "STAFF";
   businessId: string | null;
 };
 
@@ -57,12 +57,13 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     const cookieStore = await cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;
     if (!token) return null;
-    const payload = jwt.verify(token, JWT_SECRET) as SessionUser;
+    const payload = jwt.verify(token, JWT_SECRET) as SessionUser & { role?: string };
     return {
       id: payload.id,
       name: payload.name,
       email: payload.email,
-      role: payload.role,
+      // Legacy MANAGER tokens are treated as staff under the two-role model
+      role: payload.role === "OWNER" ? "OWNER" : "STAFF",
       businessId: payload.businessId,
     };
   } catch {
@@ -79,6 +80,6 @@ export async function requireAuth(): Promise<SessionUser> {
 }
 
 export function roleAtLeast(role: SessionUser["role"], min: SessionUser["role"]) {
-  const order: Record<SessionUser["role"], number> = { STAFF: 0, MANAGER: 1, OWNER: 2 };
+  const order: Record<SessionUser["role"], number> = { STAFF: 0, OWNER: 1 };
   return order[role] >= order[min];
 }

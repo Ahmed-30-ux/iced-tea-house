@@ -8,14 +8,12 @@ import { logoutAction } from "@/actions/auth";
 import type { SessionUser } from "@/lib/auth";
 
 const roleLabel: Record<string, string> = {
-  OWNER: "Owner",
-  MANAGER: "Manager",
+  OWNER: "Admin",
   STAFF: "Staff",
 };
 
 const roleColor: Record<string, string> = {
   OWNER: "bg-[#fbe7d8] text-[#7a2f1e]",
-  MANAGER: "bg-[#e5f3df] text-[#205d3a]",
   STAFF: "bg-[#f3ebe3] text-[#70584c]",
 };
 

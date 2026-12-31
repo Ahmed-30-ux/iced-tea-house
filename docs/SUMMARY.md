@@ -45,9 +45,8 @@ Managing a tea house means juggling orders, inventory, finances, and staff — o
 ## Who Can Do What
 
 ```
-OWNER     → Everything (settings, team, reports, delete orders)
-MANAGER   → Orders, inventory, purchases, expenses, reports
-STAFF     → Take orders, view products, record payments
+Admin (OWNER) → Everything (settings, team, events, reports, delete orders)
+Staff (STAFF) → Take orders, view products, record event expenses
 ```
 
 ---

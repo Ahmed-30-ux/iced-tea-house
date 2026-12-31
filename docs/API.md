@@ -195,7 +195,7 @@ Email generation and sending via Nodemailer.
 See `prisma/schema.prisma` for the full schema. Key entities:
 
 - **Business** — Multi-tenant root entity
-- **User** — Authenticated users (OWNER / MANAGER / STAFF)
+- **User** — Authenticated users (OWNER = Admin / STAFF)
 - **Location** — Business locations
 - **Category** — Product categories
 - **Product** — Products with pricing, stock, SKU

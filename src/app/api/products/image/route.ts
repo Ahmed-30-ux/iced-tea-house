@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Please sign in to upload an image" }, { status: 401 });
-    if (!session.businessId || !roleAtLeast(session.role, "MANAGER")) {
+    if (!session.businessId || !roleAtLeast(session.role, "OWNER")) {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
     }
 

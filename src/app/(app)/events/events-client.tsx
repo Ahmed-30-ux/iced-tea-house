@@ -23,12 +23,32 @@ type EventDayData = {
   expensesList: { id: string; category: string; description: string; amount: number; date: string }[];
 };
 
-type EventData = { id: string; name: string; isActive: boolean; days: EventDayData[] };
+type EventData = { id: string; name: string; isActive: boolean; closedAt: string | null; days: EventDayData[] };
+type EventSummary = { orders: number; sales: number; expenses: number; grossProfit: number; netProfit: number };
 
 type ConfirmState =
-  | { kind: "event"; event: EventData; summary: { orders: number; sales: number; expenses: number; netProfit: number } }
+  | { kind: "start"; event: EventData }
+  | { kind: "close"; event: EventData; summary: EventSummary }
   | { kind: "day"; event: EventData; day: EventDayData }
   | null;
+
+function summarize(event: EventData): EventSummary {
+  return event.days.reduce<EventSummary>((acc, d) => ({
+    orders: acc.orders + d.orderCount,
+    sales: acc.sales + d.sales,
+    expenses: acc.expenses + d.expenses,
+    grossProfit: acc.grossProfit + d.grossProfit,
+    netProfit: acc.netProfit + d.netProfit,
+  }), { orders: 0, sales: 0, expenses: 0, grossProfit: 0, netProfit: 0 });
+}
+
+function dateRange(event: EventData) {
+  const dates = event.days.map((d) => d.date).filter(Boolean).sort();
+  if (dates.length === 0) return "Dates not set";
+  return dates.length === 1 || dates[0] === dates[dates.length - 1]
+    ? dates[0]
+    : `${dates[0]} – ${dates[dates.length - 1]}`;
+}
 
 export function EventsClient({
   events,
@@ -48,6 +68,7 @@ export function EventsClient({
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [confirming, setConfirming] = useState(false);
+  const [overview, setOverview] = useState<EventData | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -62,6 +83,9 @@ export function EventsClient({
       active: event.isActive,
       closed: Boolean(day.closedAt),
     }))), [events]);
+
+  const currentEvents = events.filter((event) => !event.closedAt);
+  const completedEvents = events.filter((event) => Boolean(event.closedAt));
 
   const createEvent = async () => {
     const names = dayNames.split(",").map((day) => day.trim()).filter(Boolean);
@@ -93,29 +117,70 @@ export function EventsClient({
     router.refresh();
   };
 
-  const requestEventToggle = (event: EventData) => {
-    const summary = {
-      orders: event.days.reduce((s, d) => s + d.orderCount, 0),
-      sales: event.days.reduce((s, d) => s + d.sales, 0),
-      expenses: event.days.reduce((s, d) => s + d.expenses, 0),
-      netProfit: event.days.reduce((s, d) => s + d.netProfit, 0),
-    };
-    setConfirm({ kind: "event", event, summary });
-  };
-
   const runConfirm = async () => {
     if (!confirm) return;
     setConfirming(true);
-    const result = confirm.kind === "event"
-      ? await setEventActiveAction(confirm.event.id, !confirm.event.isActive)
-      : await closeEventDayAction(confirm.day.id, !confirm.day.closedAt);
+    const result = confirm.kind === "day"
+      ? await closeEventDayAction(confirm.day.id, !confirm.day.closedAt)
+      : await setEventActiveAction(confirm.event.id, confirm.kind === "start");
     setConfirming(false);
     if (!result.ok) return toast.error(result.error ?? "Could not update event");
-    toast.success(confirm.kind === "event"
-      ? (confirm.event.isActive ? "Event closed" : "Event started")
-      : (confirm.day.closedAt ? "Event day reopened" : "Event day closed"));
-    setConfirm(null);
+    if (confirm.kind === "close") {
+      setConfirm(null);
+      setOverview(confirm.event);
+      toast.success("Event closed");
+    } else if (confirm.kind === "start") {
+      setConfirm(null);
+      toast.success("Event started");
+    } else {
+      setConfirm(null);
+      toast.success(confirm.day.closedAt ? "Event day reopened" : "Event day closed");
+    }
     router.refresh();
+  };
+
+  const renderEventCard = (event: EventData) => {
+    const summary = summarize(event);
+    return (
+      <Card key={event.id}>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarDays className="h-5 w-5 text-[#a83f21]" /> {event.name}
+            </CardTitle>
+            <CardDescription>
+              {event.days.length} configured days · {dateRange(event)} · {event.closedAt ? "Completed" : event.isActive ? "Active for order assignment" : "Scheduled — not started"}
+            </CardDescription>
+          </div>
+          {canConfigure && !event.closedAt && (
+            event.isActive
+              ? <Button size="sm" variant="outline" onClick={() => setConfirm({ kind: "close", event, summary })}>Close event</Button>
+              : <Button size="sm" variant="outline" onClick={() => setConfirm({ kind: "start", event })}>Start event</Button>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Summary label="Event sales" value={summary.sales} icon={<CircleDollarSign className="h-4 w-4" />} />
+            <Summary label="Event expenses" value={summary.expenses} icon={<Receipt className="h-4 w-4" />} />
+            <Summary label="Profit after event expenses" value={summary.netProfit} icon={<TrendingUp className="h-4 w-4" />} />
+          </div>
+          <div className="grid gap-3 xl:grid-cols-2">
+            {event.days.map((day) => (
+              <EventDayCard
+                key={day.id}
+                day={day}
+                canConfigure={canConfigure && !event.closedAt}
+                eventActive={event.isActive}
+                eventCompleted={Boolean(event.closedAt)}
+                categories={categories}
+                paymentMethods={paymentMethods}
+                onToggle={(d) => setConfirm({ kind: "day", event, day: d })}
+              />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
   };
 
   return (
@@ -165,79 +230,53 @@ export function EventsClient({
       </Card>
 
       {events.length === 0 && (
-        <Card><CardContent className="py-12 text-center text-sm text-[#806a5f]">No events yet. An owner can configure the first event above.</CardContent></Card>
+        <Card><CardContent className="py-12 text-center text-sm text-[#806a5f]">No events yet. An admin can configure the first event above.</CardContent></Card>
       )}
 
-      {events.map((event) => {
-        const sales = event.days.reduce((sum, day) => sum + day.sales, 0);
-        const expenses = event.days.reduce((sum, day) => sum + day.expenses, 0);
-        const netProfit = event.days.reduce((sum, day) => sum + day.netProfit, 0);
-        return (
-          <Card key={event.id}>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <CalendarDays className="h-5 w-5 text-[#a83f21]" /> {event.name}
-                </CardTitle>
-                <CardDescription>{event.days.length} configured days · {event.isActive ? "Active for order assignment" : "Scheduled or closed"}</CardDescription>
-              </div>
-              {canConfigure && (
-                <Button size="sm" variant="outline" onClick={() => requestEventToggle(event)}>
-                  {event.isActive ? "Close event" : "Start / reopen event"}
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Summary label="Event sales" value={sales} icon={<CircleDollarSign className="h-4 w-4" />} />
-                <Summary label="Event expenses" value={expenses} icon={<Receipt className="h-4 w-4" />} />
-                <Summary label="Profit after event expenses" value={netProfit} icon={<TrendingUp className="h-4 w-4" />} />
-              </div>
-              <div className="grid gap-3 xl:grid-cols-2">
-                {event.days.map((day) => (
-                  <EventDayCard
-                    key={day.id}
-                    day={day}
-                    canConfigure={canConfigure}
-                    eventActive={event.isActive}
-                    categories={categories}
-                    paymentMethods={paymentMethods}
-                    onToggle={(d) => setConfirm({ kind: "day", event, day: d })}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+      {currentEvents.map(renderEventCard)}
+
+      {completedEvents.length > 0 && (
+        <div className="space-y-4 pt-2">
+          <div className="border-t border-[#e6cfc0] pt-4">
+            <h2 className="text-lg font-semibold text-[#31211a]">Completed events</h2>
+            <p className="text-xs text-[#806a5f]">Previous events are listed last and cannot be restarted.</p>
+          </div>
+          {completedEvents.map(renderEventCard)}
+        </div>
+      )}
 
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#31211a]/40 p-4" onClick={() => !confirming && setConfirm(null)}>
           <div className="w-full max-w-md rounded-xl border border-[#e6cfc0] bg-[#fffbf7] p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2">
-                {confirm.kind === "event" && !confirm.event.isActive
+                {confirm.kind === "start"
                   ? <CheckCircle2 className="h-5 w-5 text-[#205d3a]" />
                   : <AlertTriangle className="h-5 w-5 text-[#a83f21]" />}
                 <h3 className="text-base font-semibold text-[#31211a]">
-                  {confirm.kind === "event"
-                    ? (confirm.event.isActive ? `Close ${confirm.event.name}?` : `Start ${confirm.event.name}?`)
-                    : (confirm.day.closedAt ? `Reopen ${confirm.day.name}?` : `Close ${confirm.day.name}?`)}
+                  {confirm.kind === "start"
+                    ? `Start ${confirm.event.name}?`
+                    : confirm.kind === "close"
+                      ? `Close ${confirm.event.name}?`
+                      : (confirm.day.closedAt ? `Reopen ${confirm.day.name}?` : `Close ${confirm.day.name}?`)}
                 </h3>
               </div>
               <button type="button" onClick={() => setConfirm(null)} aria-label="Close" className="rounded-md p-1 text-[#806a5f] hover:bg-[#fbe7d8]"><X className="h-4 w-4" /></button>
             </div>
-            {confirm.kind === "event" && !confirm.event.isActive && (
-              <p className="mt-3 text-sm text-[#70584c]">Orders can now be assigned to this event&apos;s open days and expenses can be recorded.</p>
+            {confirm.kind === "start" && (
+              <div className="mt-3 space-y-2 rounded-lg border border-[#ead8cb] bg-white p-3 text-sm text-[#70584c]">
+                <p>{confirm.event.days.length} configured days · {dateRange(confirm.event)}</p>
+                <p className="pt-1 text-xs text-[#a3897b]">Starting this event allows automatic order assignment on its configured days and event expense recording. Only an admin can close it later.</p>
+              </div>
             )}
-            {confirm.kind === "event" && confirm.event.isActive && (
+            {confirm.kind === "close" && (
               <div className="mt-3 space-y-2 rounded-lg border border-[#ead8cb] bg-white p-3 text-sm text-[#70584c]">
                 <p className="font-semibold text-[#31211a]">Close summary</p>
                 <div className="flex justify-between"><span>Orders</span><span className="tabular-nums">{confirm.summary.orders}</span></div>
                 <div className="flex justify-between"><span>Sales</span><span className="tabular-nums">{formatCurrency(confirm.summary.sales)}</span></div>
                 <div className="flex justify-between"><span>Event expenses</span><span className="tabular-nums">{formatCurrency(confirm.summary.expenses)}</span></div>
                 <div className="flex justify-between font-semibold text-[#31211a]"><span>Profit after expenses</span><span className="tabular-nums">{formatCurrency(confirm.summary.netProfit)}</span></div>
-                <p className="pt-1 text-xs text-[#a3897b]">Closing the event stops new event orders and expenses.</p>
+                <p className="pt-1 text-xs text-[#a3897b]">Closing is final: new event orders and expenses stop, and the event moves to Completed events. It cannot be started again.</p>
               </div>
             )}
             {confirm.kind === "day" && (
@@ -253,12 +292,65 @@ export function EventsClient({
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setConfirm(null)} disabled={confirming} className="h-10 flex-1 rounded-[8px] border border-[#b28c79] bg-white text-sm font-medium text-[#31211a] hover:bg-[#fbe7d8]">Cancel</button>
               <button type="button" onClick={runConfirm} disabled={confirming} className="h-10 flex-1 rounded-[8px] bg-[#a83f21] text-sm font-semibold text-white hover:bg-[#90361d] disabled:opacity-50">
-                {confirming ? "Working..." : "Confirm"}
+                {confirming ? "Working..." : confirm.kind === "start" ? "Start event" : confirm.kind === "close" ? "Close event" : "Confirm"}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {overview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#31211a]/40 p-4" onClick={() => setOverview(null)}>
+          <div className="w-full max-w-lg rounded-xl border border-[#e6cfc0] bg-[#fffbf7] p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-[#205d3a]" />
+                <div>
+                  <h3 className="text-base font-semibold text-[#31211a]">Event closed</h3>
+                  <p className="text-xs text-[#806a5f]">{overview.name} · {dateRange(overview)}</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setOverview(null)} aria-label="Close" className="rounded-md p-1 text-[#806a5f] hover:bg-[#fbe7d8]"><X className="h-4 w-4" /></button>
+            </div>
+            {(() => {
+              const summary = summarize(overview);
+              return (
+                <div className="mt-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <OverviewStat label="Orders" value={String(summary.orders)} />
+                    <OverviewStat label="Sales" value={formatCurrency(summary.sales)} />
+                    <OverviewStat label="Expenses" value={formatCurrency(summary.expenses)} />
+                    <OverviewStat label="Net profit" value={formatCurrency(summary.netProfit)} />
+                  </div>
+                  <div className="rounded-lg border border-[#ead8cb] bg-white p-3">
+                    <p className="mb-2 text-xs font-semibold text-[#31211a]">Day-by-day overview</p>
+                    <div className="space-y-1.5">
+                      {overview.days.map((day) => (
+                        <div key={day.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f4ebe4] pb-1.5 text-xs last:border-0 last:pb-0">
+                          <span className="font-medium text-[#31211a]">{day.name}{day.date ? ` · ${day.date}` : ""}</span>
+                          <span className="text-[#70584c]">{day.orderCount} orders · {formatCurrency(day.sales)} sales · {formatCurrency(day.expenses)} expenses · <span className="font-semibold text-[#31211a]">{formatCurrency(day.netProfit)} profit</span></span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+            <div className="mt-4 flex justify-end">
+              <Button onClick={() => setOverview(null)}>Done</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OverviewStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-[#ead8cb] bg-white p-3">
+      <p className="text-[11px] text-[#806a5f]">{label}</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-[#31211a]">{value}</p>
     </div>
   );
 }
@@ -315,10 +407,11 @@ function Summary({ label, value, icon }: { label: string; value: number; icon: R
   );
 }
 
-function EventDayCard({ day, canConfigure, eventActive, categories, paymentMethods, onToggle }: {
+function EventDayCard({ day, canConfigure, eventActive, eventCompleted, categories, paymentMethods, onToggle }: {
   day: EventDayData;
   canConfigure: boolean;
   eventActive: boolean;
+  eventCompleted: boolean;
   categories: string[];
   paymentMethods: string[];
   onToggle: (day: EventDayData) => void;
@@ -411,7 +504,7 @@ function EventDayCard({ day, canConfigure, eventActive, categories, paymentMetho
         </div>
       )}
       {day.closedAt && <p className="mt-3 text-xs text-[#806a5f]">Day closed. Orders and expenses are locked; reopen it to continue.</p>}
-      {!eventActive && <p className="mt-3 text-xs text-[#806a5f]">Start this event to assign new orders or record expenses.</p>}
+      {!eventActive && !eventCompleted && <p className="mt-3 text-xs text-[#806a5f]">Start this event to assign new orders or record expenses.</p>}
     </section>
   );
 }

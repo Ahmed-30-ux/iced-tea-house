@@ -45,6 +45,7 @@ export async function logoutAction() {
 export async function registerUserAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
+    if (session.role !== "OWNER") return fail("Only an admin can add team members");
     const data = parseForm(formData);
     const password = String(data.password || "password123");
     const hashed = await hashPassword(password);
@@ -54,7 +55,7 @@ export async function registerUserAction(_prevState: unknown, formData: FormData
         name: String(data.name),
         email: String(data.email).toLowerCase().trim(),
         passwordHash: hashed,
-        role: (data.role as "OWNER" | "MANAGER" | "STAFF") ?? "STAFF",
+        role: data.role === "OWNER" ? "OWNER" : "STAFF",
       },
     });
     return ok(user);

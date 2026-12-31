@@ -10,7 +10,7 @@ function num(v: any) { return parseFloat(v ?? "0"); }
 export async function createProductAction(prevState: any, formData: FormData) {
   try {
     const session = await requireAuth();
-    if (!roleAtLeast(session.role, "MANAGER")) return fail("Not authorized");
+    if (!roleAtLeast(session.role, "OWNER")) return fail("Not authorized");
     const product = await createProduct({
       session,
       name: String(formData.get("name")),

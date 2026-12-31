@@ -47,6 +47,7 @@ export default async function EventsPage() {
           id: event.id,
           name: event.name,
           isActive: Boolean(event.isActive && event.startedAt),
+          closedAt: event.closedAt?.toISOString() ?? null,
           days: event.days.map((day) => {
             const sales = day.orders.reduce((sum, order) => sum + order.total, 0);
             const grossProfit = day.orders.reduce((sum, order) => sum + order.grossProfit, 0);

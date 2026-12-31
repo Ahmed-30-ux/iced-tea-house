@@ -10,7 +10,7 @@ export async function createEventAction(input: {
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can configure events" };
+    if (session.role !== "OWNER") return { ok: false, error: "Only an admin can configure events" };
     if (!session.businessId) return { ok: false, error: "No business" };
     const name = input.name.trim();
     if (!name || name.length > 120) return { ok: false, error: "Enter an event name (up to 120 characters)" };
@@ -46,7 +46,7 @@ export async function updateEventDayAction(input: {
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can configure event days" };
+    if (session.role !== "OWNER") return { ok: false, error: "Only an admin can configure event days" };
     if (!session.businessId) return { ok: false, error: "No business" };
     const day = await prisma.eventDay.findFirst({
       where: { id: input.dayId, event: { businessId: session.businessId } },
@@ -68,15 +68,21 @@ export async function updateEventDayAction(input: {
 export async function setEventActiveAction(eventId: string, isActive: boolean): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can update events" };
+    if (session.role !== "OWNER") return { ok: false, error: "Only an admin can start or close events" };
     if (!session.businessId) return { ok: false, error: "No business" };
-    const result = await prisma.event.updateMany({
+    const event = await prisma.event.findFirst({
       where: { id: eventId, businessId: session.businessId },
-      data: isActive
-        ? { isActive: true, startedAt: new Date(), closedAt: null }
-        : { isActive: false, closedAt: new Date() },
+      select: { id: true, isActive: true, startedAt: true, closedAt: true },
     });
-    if (!result.count) return { ok: false, error: "Event not found" };
+    if (!event) return { ok: false, error: "Event not found" };
+    if (isActive) {
+      if (event.closedAt) return { ok: false, error: "Completed events cannot be started again" };
+      if (event.isActive && event.startedAt) return { ok: false, error: "Event is already active" };
+      await prisma.event.update({ where: { id: event.id }, data: { isActive: true, startedAt: new Date(), closedAt: null } });
+    } else {
+      if (!event.isActive) return { ok: false, error: "Event is not active" };
+      await prisma.event.update({ where: { id: event.id }, data: { isActive: false, closedAt: new Date() } });
+    }
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not update event" };
@@ -86,7 +92,7 @@ export async function setEventActiveAction(eventId: string, isActive: boolean): 
 export async function closeEventDayAction(dayId: string, closed: boolean): Promise<{ ok: boolean; error?: string }> {
   try {
     const session = await requireAuth();
-    if (session.role !== "OWNER") return { ok: false, error: "Only an owner can close an event day" };
+    if (session.role !== "OWNER") return { ok: false, error: "Only an admin can close an event day" };
     if (!session.businessId) return { ok: false, error: "No business" };
     const day = await prisma.eventDay.findFirst({
       where: { id: dayId, event: { businessId: session.businessId } },

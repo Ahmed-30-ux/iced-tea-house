@@ -71,7 +71,6 @@ model User {
 
 enum Role {
   OWNER
-  MANAGER
   STAFF
 }
 

@@ -37,8 +37,8 @@ type UserData = { id: string; name: string; email: string; role: string; active:
 type CategoryData = { id: string; name: string; description: string | null; productCount: number };
 type LocationData = { id: string; name: string; address: string | null; phone: string | null; isActive: boolean };
 
-const roleLabel: Record<string, string> = { OWNER: "Owner", MANAGER: "Manager", STAFF: "Staff" };
-const roleColor: Record<string, string> = { OWNER: "bg-[#f0c2aa] text-[#7a2f1e]", MANAGER: "bg-[#e5f3df] text-[#205d3a]", STAFF: "bg-[#f7ede3] text-[#70584c]" };
+const roleLabel: Record<string, string> = { OWNER: "Admin", STAFF: "Staff" };
+const roleColor: Record<string, string> = { OWNER: "bg-[#f0c2aa] text-[#7a2f1e]", STAFF: "bg-[#f7ede3] text-[#70584c]" };
 
 export function SettingsClient({
   business,
@@ -121,7 +121,7 @@ export function SettingsClient({
               <Label htmlFor="user-role">Role</Label>
               <Select id="user-role" name="role" defaultValue="STAFF">
                 <option value="STAFF">Staff — orders and products</option>
-                <option value="OWNER">Owner — full access</option>
+                <option value="OWNER">Admin — full access</option>
               </Select>
             </div>
             <DialogFooter className="px-0">
@@ -308,7 +308,7 @@ function TeamSettings({ users, onAdd }: { users: UserData[]; onAdd: () => void; 
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <div>
           <CardTitle>Team & Roles</CardTitle>
-          <CardDescription>Role-based access: Owner, Manager, Staff.</CardDescription>
+          <CardDescription>Two roles: Admin (full access) and Staff (orders and products).</CardDescription>
         </div>
         <Button size="sm" onClick={onAdd}>
           <Plus className="h-3.5 w-3.5" /> Add member
