@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
+import { printReceiptWindow, escapeHtml } from "@/lib/print";
 import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,8 +42,6 @@ const payments = [
   { v: "CARD", label: "Card", Icon: CreditCard },
   { v: "BANK_TRANSFER", label: "Transfer", Icon: ArrowLeftRight },
 ];
-
-const escapeHtml = (v: string) => v.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c] ?? c);
 
 type CupHistoryEntry = { count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string };
 
@@ -254,7 +253,7 @@ export function NewOrderClient({
     submitLock.current = false;
     if (res.ok) {
       const order = res.data as { id: string; orderNumber?: string; amountPaid?: number };
-      printOrder({
+      const printed = printOrder({
         orderNumber: String(order.orderNumber ?? ""),
         dateTime: new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" }),
         cashier: staffName,
@@ -268,6 +267,7 @@ export function NewOrderClient({
         change,
         isComplimentary,
       });
+      if (!printed) toast.error("Print window blocked — allow popups, or open the order and click Receipt.");
       toast.success(isComplimentary ? "Complimentary order recorded" : "Sale saved. Ready to print.");
       setCart([]);
       setRemoved(null);
@@ -688,22 +688,28 @@ function printOrder(o: {
   isComplimentary: boolean;
 }) {
   const rows = o.cart.map((i) =>
-    "<tr><td>" + escapeHtml(i.name) + (i.instructions ? "<div style=\"font-size:10px;color:#70584c\">" + escapeHtml(i.instructions) + "</div>" : "") + "</td><td style=\"text-align:center\">" + i.quantity + "</td><td style=\"text-align:right\">Rs " + (i.quantity * i.unitPrice).toFixed(0) + "</td></tr>"
+    `<tr><td>${escapeHtml(i.name)}${i.instructions ? `<br><small>${escapeHtml(i.instructions)}</small>` : ""}</td><td style="text-align:center">${i.quantity}</td><td class="r">Rs ${(i.quantity * i.unitPrice).toFixed(0)}</td></tr>`
   ).join("");
   const kitchenRows = o.cart.map((i) =>
-    "<tr><td>" + escapeHtml(i.name) + (i.instructions ? "<div style=\"font-size:10px;font-weight:700\">" + escapeHtml(i.instructions) + "</div>" : "") + "</td><td style=\"text-align:right;font-weight:700\">x" + i.quantity + "</td></tr>"
+    `<tr><td>${escapeHtml(i.name)}${i.instructions ? `<div style="font-weight:bold">${escapeHtml(i.instructions)}</div>` : ""}</td><td class="r" style="font-weight:bold">x${i.quantity}</td></tr>`
   ).join("");
-  const w = window.open("", "_blank", "width=360,height=700");
-  if (!w) return;
-  w.document.write(
-    "<html><head><title>Receipt</title><style>body{font-family:Arial,sans-serif;padding:16px;color:#31211a}h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:6px 0;border-bottom:1px solid #ead8cb;vertical-align:top}.tot{font-weight:700;font-size:14px}.cup{font-size:20px;font-weight:700}</style></head><body>" +
-    "<h2>iced. TEA HOUSE</h2><p>Order #" + escapeHtml(o.orderNumber) + "<br/>" + escapeHtml(o.dateTime) + "<br/>Cashier: " + escapeHtml(o.cashier) + "<br/>Walk-in</p>" +
-    "<p class=\"cup\">Cup: " + escapeHtml(o.cupName) + "</p><table>" + rows + "</table>" +
-    "<p style=\"margin-top:8px\">Subtotal: Rs " + o.subtotal.toFixed(0) + "<br/>Discount: Rs " + o.discountAmount.toFixed(0) + (o.cardFee > 0 ? "<br/>Card fee: Rs " + o.cardFee.toFixed(0) : "") + "<br/><span class=\"tot\">Total: " + (o.isComplimentary ? "Complimentary" : "Rs " + o.total.toFixed(0)) + "</span><br/>Payment: " + escapeHtml(o.paymentMethod) + (o.change > 0 ? " · Change: Rs " + o.change.toFixed(0) : "") + "</p>" +
-    "<p style=\"margin-top:12px;font-size:11px;color:#70584c\">Thank you.</p>" +
-    "<div style=\"page-break-before:always\"></div><h2>KITCHEN</h2><p>Slip #" + escapeHtml(o.orderNumber) + "<br/>" + escapeHtml(o.dateTime) + "</p>" +
-    "<p class=\"cup\">Cup: " + escapeHtml(o.cupName) + "</p><table>" + kitchenRows + "</table>" +
-    "<script>window.print();<\/script></body></html>"
+  return printReceiptWindow(
+    `Receipt ${o.orderNumber}`,
+    `<h1>ICED TEA HOUSE</h1><hr>
+     <div><b>Order #${escapeHtml(o.orderNumber)}</b></div>
+     <div>${escapeHtml(o.dateTime)}</div>
+     <div>Cashier: ${escapeHtml(o.cashier)} · Walk-in</div>
+     <div style="font-size:13px;font-weight:bold;margin-top:4px">Cup: ${escapeHtml(o.cupName)}</div>
+     <table>${rows}</table><hr>
+     <div>Subtotal: <span class="r" style="float:right">Rs ${o.subtotal.toFixed(0)}</span></div>
+     <div>Discount: <span class="r" style="float:right">Rs ${o.discountAmount.toFixed(0)}</span></div>
+     ${o.cardFee > 0 ? `<div>Card fee: <span class="r" style="float:right">Rs ${o.cardFee.toFixed(0)}</span></div>` : ""}
+     <div class="tot">Total: <span class="r" style="float:right">${o.isComplimentary ? "Complimentary" : "Rs " + o.total.toFixed(0)}</span></div>
+     <div>Payment: ${escapeHtml(o.paymentMethod)}${o.change > 0 ? " · Change: Rs " + o.change.toFixed(0) : ""}</div>
+     <hr><center>Thank you.</center>
+     <div class="page-break"></div>
+     <h2>KITCHEN</h2><div class="muted">Slip #${escapeHtml(o.orderNumber)} · ${escapeHtml(o.dateTime)}</div>
+     <div style="font-weight:bold">Cup: ${escapeHtml(o.cupName)}</div>
+     <table>${kitchenRows}</table>`
   );
-  w.document.close();
 }

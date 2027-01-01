@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Undo2, CheckCircle2, Banknote, Printer, Mail, Utensils, Package, Truck, Gift, MessageSquare } from "lucide-react";
 import { formatCurrency, formatDateTime, cn } from "@/lib/utils";
+import { printReceiptWindow, escapeHtml } from "@/lib/print";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,37 +83,23 @@ export function OrderDetailClient({
   const awaitingPayment = order.total - order.amountPaid;
 
   const printReceipt = () => {
-    const win = window.open("", "_blank", "width=280,height=600");
-    if (!win) return;
     const typeLabel = order.orderType === "DINE_IN" ? "Dine-in" : order.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery";
     const itemsHtml = order.items
       .map(
         (i) =>
-          `<tr><td>${i.productName} × ${i.quantity}${i.instructions ? `<br><small style="color:#b8860b">  ${i.instructions}</small>` : ""}</td><td style="text-align:right">${formatCurrency(i.quantity * i.unitPrice)}</td></tr>`
+          `<tr><td>${escapeHtml(i.productName)} × ${i.quantity}${i.instructions ? `<br><small>  ${escapeHtml(i.instructions)}</small>` : ""}</td><td class="r">${formatCurrency(i.quantity * i.unitPrice)}</td></tr>`
       )
       .join("");
-    win.document.write(`
-      <html><head><title>${order.orderNumber}</title><style>
-        @page{size:80mm auto;margin:0}
-        *{box-sizing:border-box}
-        html,body{margin:0;padding:0}
-        body{width:72mm;font-family:'Courier New',Consolas,monospace;font-size:11px;line-height:1.35;padding:3mm 2mm;color:#000}
-        h1{font-size:15px;text-align:center;margin:0 0 2px;letter-spacing:1px}
-        .muted{color:#000;font-size:10px}
-        table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}
-        td{vertical-align:top;padding:1px 0}
-        hr{border:none;border-top:1px dashed #000;margin:6px 0}
-        .tot{font-weight:bold;font-size:12px}
-        .r{text-align:right}
-        center{text-align:center}
-      </style></head><body>
+    const ok = printReceiptWindow(
+      `Receipt ${order.orderNumber}`,
+      `
         <h1>ICED TEA HOUSE</h1>
         <center class="muted">@icedteahouse</center><hr>
-        <div><b>${order.orderNumber}</b> · ${typeLabel}</div>
+        <div><b>${escapeHtml(order.orderNumber)}</b> · ${typeLabel}</div>
         <div>${formatDateTime(order.orderDate)}</div>
-        <div>Customer: ${order.customer}</div>
-        <div>Source: ${order.source.split("_").join(" ")}</div>
-        ${order.isComplimentary ? '<div style="color:#000;font-weight:bold">* PR / COMPLIMENTARY *</div>' : ""}<hr>
+        <div>Customer: ${escapeHtml(order.customer)}</div>
+        <div>Source: ${escapeHtml(order.source.split("_").join(" "))}</div>
+        ${order.isComplimentary ? '<div style="font-weight:bold">* PR / COMPLIMENTARY *</div>' : ""}<hr>
         <table>${itemsHtml}</table><hr>
         <div>Subtotal: <span class="r" style="float:right">${formatCurrency(order.subtotal)}</span></div>
         ${order.discount > 0 ? `<div>Discount: <span class="r" style="float:right">-${formatCurrency(order.discount)}</span></div>` : ""}
@@ -121,50 +108,35 @@ export function OrderDetailClient({
         <div>Paid: <span class="r" style="float:right">${formatCurrency(order.amountPaid)}</span></div>
         <div>Status: ${order.status === "COMPLETED" ? "COMPLETED" : order.status} · ${order.paymentStatus}</div>
         <hr><center>Thank you! Visit @icedteahouse</center>
-      </body></html>`);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 200);
+      `
+    );
+    if (!ok) toast.error("Print window was blocked. Allow popups for this site and try again.");
   };
 
   const printKitchenSlip = () => {
-    const win = window.open("", "_blank", "width=280,height=600");
-    if (!win) return;
     const typeLabel = order.orderType === "DINE_IN" ? "Dine-in" : order.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery";
     const itemsHtml = order.items
       .map(
         (i) =>
-          `<tr><td style="width:28px;font-weight:bold;vertical-align:top">${i.quantity}x</td><td style="vertical-align:top"><b>${i.productName}</b>${i.instructions ? `<div class="note">* ${i.instructions}</div>` : ""}</td></tr>`
+          `<tr><td style="width:28px;font-weight:bold;vertical-align:top">${i.quantity}x</td><td style="vertical-align:top"><b>${escapeHtml(i.productName)}</b>${i.instructions ? `<div class="note">* ${escapeHtml(i.instructions)}</div>` : ""}</td></tr>`
       )
       .join("");
-    win.document.write(`
-      <html><head><title>Kitchen - ${order.orderNumber}</title><style>
-        @page{size:80mm auto;margin:0}
-        *{box-sizing:border-box}
-        html,body{margin:0;padding:0}
-        body{width:72mm;font-family:'Courier New',Consolas,monospace;font-size:12px;line-height:1.35;padding:3mm 2mm;color:#000}
-        h1{font-size:16px;text-align:center;margin:0 0 2px;letter-spacing:1px}
-        .muted{font-size:10px;text-align:center}
-        table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
-        td{padding:4px 0;border-bottom:1px dashed #999}
-        hr{border:none;border-top:1px dashed #000;margin:6px 0}
-        .big{font-size:14px;font-weight:bold}
-        .note{font-size:11px;margin-top:2px;font-weight:normal}
-        center{text-align:center}
-      </style></head><body>
+    const ok = printReceiptWindow(
+      `Kitchen ${order.orderNumber}`,
+      `
         <h1>KITCHEN SLIP</h1>
         <div class="muted">ICED TEA HOUSE</div><hr>
-        <div class="big">${order.orderNumber} · ${typeLabel}</div>
+        <div style="font-weight:bold;font-size:14px">${escapeHtml(order.orderNumber)} · ${typeLabel}</div>
         <div>${formatDateTime(order.orderDate)}</div>
-        <div><b>Customer:</b> ${order.customer}</div>
+        <div><b>Customer:</b> ${escapeHtml(order.customer)}</div>
         ${order.isComplimentary ? '<div style="font-weight:bold">* PR / COMPLIMENTARY *</div>' : ""}
         <hr>
         <table>${itemsHtml}</table>
         <hr><center>--- END ---</center>
-      </body></html>`);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 200);
+      `,
+      `.note{font-size:10px;margin-top:2px;font-weight:normal}td{border-bottom:1px dashed #999;padding:4px 0}`
+    );
+    if (!ok) toast.error("Print window was blocked. Allow popups for this site and try again.");
   };
 
   const sendReceipt = async () => {
@@ -203,6 +175,10 @@ export function OrderDetailClient({
         )}
         <Link href="/orders" className="text-sm text-[#806a5f] hover:text-[#5a4339]">Back to orders</Link>
       </PageHeader>
+
+      <p className="mb-4 text-xs text-[#8a7468]">
+        Thermal printing: in Chrome choose your printer, set Margins to None, Scale to Fit to page, and set Paper size to match your roll (58mm or 80mm).
+      </p>
 
       {/* Status flow */}
       {!terminal && (
