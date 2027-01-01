@@ -5,9 +5,9 @@ import { requireAuth, roleAtLeast } from "@/lib/auth";
 import { createProduct, updateProduct, adjustInventory } from "@/lib/business";
 import { ok, fail, handleActionError } from "@/lib/actions";
 
-function num(v: any) { return parseFloat(v ?? "0"); }
+function num(v: unknown) { return parseFloat(String(v ?? "0")); }
 
-export async function createProductAction(prevState: any, formData: FormData) {
+export async function createProductAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     if (!roleAtLeast(session.role, "OWNER")) return fail("Not authorized");
@@ -28,7 +28,7 @@ export async function createProductAction(prevState: any, formData: FormData) {
   }
 }
 
-export async function updateProductAction(prevState: any, formData: FormData) {
+export async function updateProductAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const product = await updateProduct({

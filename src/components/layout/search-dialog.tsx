@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, Loader2, ShoppingCart, Package, Users, Truck, X } from "lucide-react";
+import { Search, Loader2, ShoppingCart, Package, Users, Truck } from "lucide-react";
 import { globalSearch } from "@/actions/search";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -20,8 +20,10 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     if (open) {
       inputRef.current?.focus();
     } else {
-      setQuery("");
-      setResults(null);
+      queueMicrotask(() => {
+        setQuery("");
+        setResults(null);
+      });
     }
   }, [open]);
 
@@ -35,11 +37,11 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
 
   useEffect(() => {
     if (!query.trim()) {
-      setResults(null);
+      queueMicrotask(() => setResults(null));
       return;
     }
-    setLoading(true);
     const t = setTimeout(async () => {
+      setLoading(true);
       const res = await globalSearch(query);
       if (res.ok) setResults(res.data);
       setLoading(false);

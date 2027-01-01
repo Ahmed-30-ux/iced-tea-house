@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import { Loader2, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { receivePurchaseAction, cancelPurchaseAction } from "@/actions/purchases";
+import type { ActionResult } from "@/lib/actions";
 
 export function PurchaseActions({ purchaseId, status }: { purchaseId: string; status: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const run = async (key: string, fn: () => Promise<any>, msg: string) => {
+  const run = async (key: string, fn: () => Promise<ActionResult>, msg: string) => {
     setBusy(key);
     const res = await fn();
     setBusy(null);

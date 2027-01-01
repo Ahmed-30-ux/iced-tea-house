@@ -17,13 +17,14 @@ function notifyUi() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("ith:synced"));
 }
 
-async function pushRecord(body: any): Promise<any> {
+type PushResponse = { ok: boolean; error?: string; orderId?: string; orderNumber?: string };
+async function pushRecord(body: Record<string, unknown>): Promise<PushResponse> {
   const res = await fetch("/api/sync/push", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => ({})) as PushResponse;
   if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
@@ -41,8 +42,8 @@ export async function syncNow(): Promise<{ synced: number; failed: number }> {
         await markOrderSynced(o.localId, { orderId: data.orderId, orderNumber: data.orderNumber });
         synced++;
         notifyUi();
-      } catch (e: any) {
-        await markOrderError(o.localId, e?.message || "sync failed");
+      } catch (e: unknown) {
+        await markOrderError(o.localId, e instanceof Error ? e.message : "sync failed");
         failed++;
       }
     }
@@ -52,8 +53,8 @@ export async function syncNow(): Promise<{ synced: number; failed: number }> {
         await markExpenseSynced(e.localId);
         synced++;
         notifyUi();
-      } catch (err: any) {
-        await markExpenseError(e.localId, err?.message || "sync failed");
+      } catch (err: unknown) {
+        await markExpenseError(e.localId, err instanceof Error ? err.message : "sync failed");
         failed++;
       }
     }
@@ -63,8 +64,8 @@ export async function syncNow(): Promise<{ synced: number; failed: number }> {
         await markProductStatusSynced(p.localId);
         synced++;
         notifyUi();
-      } catch (err: any) {
-        await markProductStatusError(p.localId, err?.message || "sync failed");
+      } catch (err: unknown) {
+        await markProductStatusError(p.localId, err instanceof Error ? err.message : "sync failed");
         failed++;
       }
     }

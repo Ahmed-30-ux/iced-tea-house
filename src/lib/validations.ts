@@ -5,7 +5,10 @@ export const orderItemSchema = z.object({
   productName: z.string().min(1, "Product name required"),
   quantity: z.number().positive("Quantity must be positive"),
   unitPrice: z.number().nonnegative(),
-  costPrice: z.number().nonnegative(),
+  // Cost is resolved privately from trusted product records, never accepted from the client.
+  costPrice: z.number().nonnegative().optional(),
+  size: z.string().nullable().optional(),
+  isComplimentary: z.boolean().optional(),
   instructions: z.string().nullable().optional(),
 });
 
@@ -81,7 +84,7 @@ export const loginSchema = z.object({
 });
 
 export function parseForm(formData: FormData) {
-  const obj: Record<string, any> = {};
+  const obj: Record<string, FormDataEntryValue> = {};
   for (const [k, v] of formData.entries()) {
     obj[k] = v;
   }

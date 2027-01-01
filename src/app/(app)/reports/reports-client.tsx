@@ -35,7 +35,7 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const getCsv = (rows: Record<string, any>[], filename: string) => {
+  const getCsv = (rows: Record<string, unknown>[], filename: string) => {
     if (!rows.length) {
       toast.error("Nothing to export for this report");
       return;
@@ -270,7 +270,7 @@ export function ReportsClient({ data, activeRange, archivedSections }: { data: R
               <MetricBox label="Net Profit" value={formatCurrency(profitReport.netProfit)} color={profitReport.netProfit >= 0 ? "text-[#a83f21]" : "text-[#992f27]"} />
             </div>
             <div className="mt-4 rounded-xl bg-[#fbf5ee] p-4 text-sm text-[#70584c]">
-              <p className="font-semibold text-[#3d2b23]">How it's calculated</p>
+              <p className="font-semibold text-[#3d2b23]">How it&apos;s calculated</p>
               <p className="mt-1">Revenue {formatCurrency(profitReport.revenue)} - COGS {formatCurrency(profitReport.cogs)} = Gross Profit {formatCurrency(profitReport.grossProfit)}</p>
               <p>Gross Profit - Expenses {formatCurrency(profitReport.expenses)} = <b>Net Profit {formatCurrency(profitReport.netProfit)}</b></p>
             </div>

@@ -1,8 +1,8 @@
 ﻿import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createOrder, createExpense } from "@/lib/business";
-import { resolveEventDayForToday } from "@/lib/event-assignment";
+import { createExpense } from "@/lib/business";
+import { postSale } from "@/lib/sale";
 
 export async function POST(req: Request) {
   try {
@@ -15,80 +15,56 @@ export async function POST(req: Request) {
     const marker = `[offline:${localId}]`;
     const businessId = session.businessId;
 
-    let actingSession = session;
     const staffUserId = String(payload.staffUserId || "").trim();
-    if (staffUserId) {
-      const staff = await prisma.user.findFirst({
-        where: { id: staffUserId, businessId, active: true },
-        select: { id: true, name: true, email: true, role: true, businessId: true },
-      });
-      if (staff) actingSession = { id: staff.id, name: staff.name, email: staff.email, role: staff.role as any, businessId: staff.businessId };
+    if (staffUserId && staffUserId !== session.id) {
+      return NextResponse.json({ ok: false, error: "Synced actor does not match the authenticated user" }, { status: 403 });
     }
 
     if (body.type === "order") {
-      const existing = await prisma.order.findFirst({
+      // Compatibility for orders already posted by older clients: their only
+      // idempotency record is the legacy notes marker. Never post them twice.
+      const legacyOrder = await prisma.order.findFirst({
         where: { businessId, notes: { contains: marker } },
         select: { id: true, orderNumber: true },
       });
-      if (existing) {
-        return NextResponse.json({ ok: true, duplicate: true, localId, orderId: existing.id, orderNumber: existing.orderNumber });
+      if (legacyOrder) {
+        return NextResponse.json({ ok: true, duplicate: true, localId, orderId: legacyOrder.id, orderNumber: legacyOrder.orderNumber, legacy: true });
       }
-
-      function normalizePhone(v: string) { return String(v || "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, ""); }
-      let customerId = payload.customerId || null;
-      const phone = normalizePhone(payload.customerPhone || "");
-      const cupName = String(payload.cupName || "").trim();
-      if (!customerId && phone) {
-        const customers = await prisma.customer.findMany({ where: { businessId, phone: { not: null } }, select: { id: true, name: true, phone: true } });
-        const found = customers.find((c) => normalizePhone(c.phone || "") === phone);
-        if (found) {
-          customerId = found.id;
-          if (cupName && (!found.name || found.name.toLowerCase() === "walk-in")) {
-            await prisma.customer.update({ where: { id: found.id }, data: { name: cupName } }).catch(() => null);
-          }
-        } else {
-          const created = await prisma.customer.create({ data: { businessId, name: cupName || ("Customer " + phone), phone }, select: { id: true } });
-          customerId = created.id;
-        }
-      }
-
-      // Honour the event day captured when the order was placed offline, if still valid.
-      let eventDayId: string | null = null;
-      const requestedDayId = String(payload.eventDayId || "").trim();
-      if (requestedDayId) {
-        const day = await prisma.eventDay.findFirst({
-          where: { id: requestedDayId, closedAt: null, event: { businessId, isActive: true, startedAt: { not: null } } },
-          select: { id: true },
-        });
-        eventDayId = day?.id ?? null;
-      } else {
-        eventDayId = (await resolveEventDayForToday(businessId)).dayId;
-      }
-
-      const order = await createOrder({
-        session: actingSession,
-        customerId,
-        items: (payload.items || []).map((i: any) => ({
+      const result = await postSale({
+        operationId: localId,
+        actor: session,
+        items: (payload.items || []).map((i: Record<string, unknown>) => ({
           productId: i.productId || null,
           productName: i.productName,
+          size: i.size || "REGULAR",
           quantity: Number(i.quantity),
           unitPrice: Number(i.unitPrice),
-          costPrice: Number(i.costPrice || 0),
           instructions: i.instructions || null,
+          isComplimentary: !!i.isComplimentary,
         })),
         discount: Number(payload.discount || 0),
+        discountReason: payload.discountReason || null,
         paymentMethod: payload.paymentMethod || null,
         paymentStatus: payload.paymentStatus || null,
         amountPaid: Number(payload.amountPaid || 0),
-        status: "COMPLETED",
-        notes: [marker, String(payload.notes || "").trim()].filter(Boolean).join(" | "),
+        receiptConfirmed: payload.receiptConfirmed === true,
+        cupName: payload.cupName || payload.customerName || null,
+        notes: payload.notes || null,
+        legacyMarker: marker,
         orderType: payload.orderType || null,
         isComplimentary: !!payload.isComplimentary,
-        source: payload.source || null,
-        eventDayId,
+        source: payload.source || "WALK_IN",
+        eventDayId: String(payload.eventDayId || "").trim() || null,
         orderDate: body.createdAt ? new Date(body.createdAt) : undefined,
+        approvalId: payload.approvalId || null,
       });
-      return NextResponse.json({ ok: true, localId, orderId: order.id, orderNumber: order.orderNumber });
+      return NextResponse.json({
+        ok: true,
+        localId,
+        duplicate: result.duplicate,
+        orderId: result.orderId,
+        orderNumber: result.orderNumber,
+      });
     }
 
     if (body.type === "expense") {
@@ -131,7 +107,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ ok: false, error: "Unsupported type" }, { status: 400 });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Sync failed" }, { status: 400 });
+  } catch (e: unknown) {
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "Sync failed" }, { status: 400 });
   }
 }

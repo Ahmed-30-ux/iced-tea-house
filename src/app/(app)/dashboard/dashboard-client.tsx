@@ -19,7 +19,7 @@ export function DashboardRangeSwitch() {
   return (
     <div className="hidden items-center gap-1.5 rounded-full border border-[#e6cfc0] bg-white px-3 py-1 text-xs text-[#806a5f] lg:flex">
       <Calendar className="h-3.5 w-3.5" />
-      Today's overview
+      Today&apos;s overview
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function TrendChartLoader({ businessId }: { businessId: string }) {
   }, [businessId, range]);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   return (

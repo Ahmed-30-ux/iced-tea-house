@@ -55,11 +55,18 @@ export default async function FinancePage({
     if (!archivedSections.expensesEnabled && transaction.type === "EXPENSE" && !isEventExpense) return false;
     return true;
   });
-  let visibleBalance = 0;
-  const visibleLedger = relevantLedger.map((transaction) => {
-    visibleBalance = Math.round((visibleBalance + transaction.moneyIn - transaction.moneyOut) * 100) / 100;
-    return { ...transaction, balance: visibleBalance };
-  });
+  const visibleLedgerState = relevantLedger.reduce<{
+    balance: number;
+    rows: (typeof relevantLedger[number] & { balance: number })[];
+  }>(
+    (acc, transaction) => {
+      const balance = Math.round((acc.balance + transaction.moneyIn - transaction.moneyOut) * 100) / 100;
+      return { balance, rows: [...acc.rows, { ...transaction, balance }] };
+    },
+    { balance: 0, rows: [] }
+  );
+  const visibleBalance = visibleLedgerState.balance;
+  const visibleLedger = visibleLedgerState.rows;
 
   const cards = [
     { label: "Total Revenue", value: metrics.netSales, color: "text-[#a83f21]", sub: `${metrics.orderCount} orders` },

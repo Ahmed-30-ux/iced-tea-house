@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/auth";
 import { writeAudit } from "@/lib/business";
 import { ok, fail, handleActionError } from "@/lib/actions";
 
-export async function createCategoryAction(prevState: any, formData: FormData) {
+export async function createCategoryAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     if (!session.businessId) return fail("No business");

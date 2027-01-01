@@ -164,7 +164,7 @@ export async function GET() {
     };
 
     return NextResponse.json({ ok: true, data: snapshot });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Failed" }, { status: 400 });
+  } catch (e: unknown) {
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "Failed" }, { status: 400 });
   }
 }

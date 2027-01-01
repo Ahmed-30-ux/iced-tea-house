@@ -3,9 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { getBusinessSettings } from "@/lib/business-settings";
-import { ok, handleActionError } from "@/lib/actions";
+import { ok, handleActionError, type ActionResult } from "@/lib/actions";
 
-export async function getNotifications() {
+type NotificationItem = { id: string; type: string; title: string; message: string; read: boolean; createdAt: Date };
+
+export async function getNotifications(): Promise<ActionResult<NotificationItem[]>> {
   try {
     const session = await requireAuth();
     const notifications = await prisma.notification.findMany({
@@ -15,7 +17,7 @@ export async function getNotifications() {
     });
     return ok(notifications);
   } catch (e) {
-    return handleActionError(e);
+    return handleActionError<NotificationItem[]>(e);
   }
 }
 

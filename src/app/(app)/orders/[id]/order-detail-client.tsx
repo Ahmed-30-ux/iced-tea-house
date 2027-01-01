@@ -20,6 +20,7 @@ import {
   addPaymentAction,
 } from "@/actions/orders";
 import { sendOrderReceiptAction } from "@/actions/emails";
+import type { ActionResult } from "@/lib/actions";
 
 type OrderData = {
   id: string;
@@ -66,17 +67,22 @@ export function OrderDetailClient({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState(order.total - order.amountPaid > 0 ? (order.total - order.amountPaid).toFixed(0) : "");
+  const [paymentOperationId, setPaymentOperationId] = useState("");
   const terminal = order.status === "CANCELLED" || order.status === "ORDER_REFUND" || order.status === "RETURNED";
 
-  const run = async (key: string, fn: () => Promise<any>, success: string) => {
+  const run = async (key: string, fn: () => Promise<ActionResult>, success: string): Promise<boolean> => {
     setBusy(key);
-    const res = await fn();
-    setBusy(null);
-    if (res.ok) {
-      toast.success(success);
-      router.refresh();
-    } else {
+    try {
+      const res = await fn();
+      if (res.ok) {
+        toast.success(success);
+        router.refresh();
+        return true;
+      }
       toast.error(res.error);
+      return false;
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -333,14 +339,19 @@ export function OrderDetailClient({
                   <input
                     type="number"
                     value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
+                    onChange={(e) => { setPayAmount(e.target.value); setPaymentOperationId(""); }}
                     placeholder={String(awaitingPayment)}
                     className="h-9 w-full rounded-lg border border-[#e6cfc0] px-3 text-sm focus:border-[#a83f21] focus:outline-none sm:w-36"
                   />
                   <Button
                     size="sm"
                     disabled={busy === "pay" || !payAmount}
-                    onClick={() => run("pay", () => addPaymentAction(order.id, Number(payAmount), "CASH"), "Payment recorded")}
+                    onClick={() => {
+                      const operationId = paymentOperationId || crypto.randomUUID();
+                      setPaymentOperationId(operationId);
+                      void run("pay", () => addPaymentAction(order.id, Number(payAmount), "CASH", operationId), "Payment recorded")
+                        .then((succeeded) => { if (succeeded) setPaymentOperationId(""); });
+                    }}
                   >
                     {busy === "pay" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Banknote className="h-3.5 w-3.5" />}
                     Record payment

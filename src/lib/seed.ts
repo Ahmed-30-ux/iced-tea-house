@@ -1,12 +1,9 @@
 import bcrypt from "bcryptjs";
+import { OrderStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 
 function randomInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function randomFloat(min: number, max: number, decimals = 0) {
-  return Math.round((Math.random() * (max - min) + min) * Math.pow(10, decimals)) / Math.pow(10, decimals);
 }
 
 function randomDate(startDays: number, endDays: number) {
@@ -198,9 +195,9 @@ async function main() {
           orderNumber: generateOrderNumber(orderIndex),
           customerId: customer.id,
           orderDate,
-          status: orderStatus as any,
-          paymentStatus: paymentStatus as any,
-          paymentMethod: paymentMethod as any,
+          status: orderStatus as OrderStatus,
+          paymentStatus: paymentStatus as PaymentStatus,
+          paymentMethod: paymentMethod as PaymentMethod,
           subtotal,
           discount,
           total,
@@ -279,7 +276,7 @@ async function main() {
               moneyIn: total,
               moneyOut: 0,
               balance: financialBalance,
-              paymentMethod: paymentMethod as any,
+              paymentMethod: paymentMethod as PaymentMethod,
               userId: owner.id,
             },
           });
@@ -408,7 +405,7 @@ async function main() {
           category: cat.category,
           description: cat.descs[descIdx],
           amount: Math.max(500, amount),
-          paymentMethod: paymentMethod as any,
+          paymentMethod: paymentMethod as PaymentMethod,
           date,
           userId: owner.id,
         },
@@ -427,7 +424,7 @@ async function main() {
           moneyIn: 0,
           moneyOut: expense.amount,
           balance: financialBalance,
-          paymentMethod: paymentMethod as any,
+          paymentMethod: paymentMethod as PaymentMethod,
           userId: expense.userId,
         },
       });

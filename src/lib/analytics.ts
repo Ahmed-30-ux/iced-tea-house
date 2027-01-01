@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { PaymentMethod, TransactionType } from "@prisma/client";
+import { getSharedReport } from "@/lib/reporting-core";
 import {
   startOfDay,
   endOfDay,
@@ -44,39 +46,22 @@ export function getRange(key: string, customFrom?: string, customTo?: string): D
 }
 
 export async function getFinancialMetrics(businessId: string, range: DateRange) {
-  const [salesTxs, purchaseTxs, expenseTxs, refundTxs, orders, expenses, purchases] = await Promise.all([
-    prisma.financialTransaction.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to }, OR: [{ type: "SALE" }, { type: "REFUND" }] },
-    }),
-    prisma.financialTransaction.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to }, type: "PURCHASE" },
-    }),
-    prisma.financialTransaction.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to }, type: "EXPENSE" },
-    }),
-    prisma.financialTransaction.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to }, type: "REFUND" },
-    }),
-    prisma.order.findMany({
-      where: { businessId, status: "COMPLETED", orderDate: { gte: range.from, lte: range.to } },
-    }),
-    prisma.expense.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to } },
-    }),
+  const [shared, purchases] = await Promise.all([
+    getSharedReport(businessId, range),
     prisma.purchase.findMany({
       where: { businessId, purchaseDate: { gte: range.from, lte: range.to }, status: "RECEIVED" },
     }),
   ]);
 
-  const revenue = salesTxs.reduce((s, t) => s + t.moneyIn, 0);
-  const refunds = refundTxs.reduce((s, t) => s + t.moneyOut, 0);
-  const netSales = revenue - refunds;
-  const cogs = orders.reduce((s, o) => s + o.totalCogs, 0);
-  const grossProfit = netSales - cogs;
-  const expensesTotal = expenses.reduce((s, e) => s + e.amount, 0);
+  const revenue = shared.revenue;
+  const refunds = shared.refunds;
+  const netSales = shared.netCollected;
+  const cogs = shared.cogs;
+  const grossProfit = shared.grossProfit;
+  const expensesTotal = shared.expenses;
   const purchasesTotal = purchases.reduce((s, p) => s + p.totalCost, 0);
-  const cashIn = salesTxs.reduce((s, t) => s + t.moneyIn, 0);
-  const cashOut = purchaseTxs.reduce((s, t) => s + t.moneyOut, 0) + expensesTotal + refunds;
+  const cashIn = shared.cashMovement.moneyIn;
+  const cashOut = shared.cashMovement.moneyOut;
   const netProfit = grossProfit - expensesTotal;
 
   return {
@@ -90,19 +75,18 @@ export async function getFinancialMetrics(businessId: string, range: DateRange) 
     cashIn,
     cashOut,
     netProfit,
-    orderCount: orders.length,
-    avgOrderValue: orders.length ? Math.round((netSales / orders.length) * 100) / 100 : 0,
+    orderCount: shared.paidOrderCount,
+    avgOrderValue: shared.paidOrderCount ? Math.round((netSales / shared.paidOrderCount) * 100) / 100 : 0,
   };
 }
 
 export async function getDashboardData(businessId: string) {
-  const [today, yesterday, weekRange, prevRange, lastTx, now] = await Promise.all([
+  const [today, yesterday, weekRange, prevRange, lastTx] = await Promise.all([
     getFinancialMetrics(businessId, getRange("today")),
     getFinancialMetrics(businessId, { from: startOfDay(addDays(new Date(), -1)), to: endOfDay(addDays(new Date(), -1)) }),
     getFinancialMetrics(businessId, getRange("week")),
     getFinancialMetrics(businessId, { from: startOfWeek(addDays(new Date(), -7)), to: endOfDay(addDays(new Date(), -7)) }),
     prisma.financialTransaction.findFirst({ where: { businessId }, orderBy: { date: "desc" } }),
-    new Date(),
   ]);
 
   const pct = (cur: number, prev: number) => (prev === 0 ? (cur > 0 ? 100 : 0) : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10);
@@ -140,7 +124,7 @@ export async function getDashboardData(businessId: string) {
     orderBy: { _sum: { amount: "desc" } },
   });
 
-  const insights = await generateInsights(businessId, today, now);
+  const insights = await generateInsights(businessId, today);
 
   return {
     kpis: {
@@ -176,12 +160,9 @@ export async function getDashboardData(businessId: string) {
 
 export async function getSalesTrend(businessId: string, rangeKey: string, customFrom?: string, customTo?: string) {
   const range = getRange(rangeKey, customFrom, customTo);
-  const sales = await prisma.sale.findMany({
-    where: { businessId, date: { gte: range.from, lte: range.to } },
-  });
-  const orders = await prisma.order.findMany({
-    where: { businessId, status: "COMPLETED", orderDate: { gte: range.from, lte: range.to } },
-  });
+  const shared = await getSharedReport(businessId, range);
+  const sales = shared.sales;
+  const orders = shared.orders.filter((o) => o.status === "COMPLETED" && o.paymentStatus !== "UNPAID");
 
   const days = Math.ceil((range.to.getTime() - range.from.getTime()) / 86400000) + 1;
   const points: { date: string; label: string; sales: number; orders: number; profit: number }[] = [];
@@ -321,8 +302,8 @@ export async function getLedger(businessId: string, filter?: { type?: string; me
   const txs = await prisma.financialTransaction.findMany({
     where: {
       businessId,
-      ...(filter?.type ? { type: filter.type as any } : {}),
-      ...(filter?.method ? { paymentMethod: filter.method as any } : {}),
+      ...(filter?.type ? { type: filter.type as TransactionType } : {}),
+      ...(filter?.method ? { paymentMethod: filter.method as PaymentMethod } : {}),
     },
     orderBy: { date: "asc" },
   });
@@ -351,15 +332,12 @@ export async function getAccountsStatus(businessId: string) {
   };
 }
 
-export async function generateInsights(businessId: string, today: any, now: Date) {
+export async function generateInsights(businessId: string, today: Awaited<ReturnType<typeof getFinancialMetrics>>) {
   const insights: { type: "positive" | "negative" | "info"; text: string }[] = [];
 
-  const [products, lowStockProducts, sales30, sales7, salesPrev7, aov30, aovPrev30, expensesThisMonth, expensesPrevMonth, ordersByDay] = await Promise.all([
-    prisma.product.findMany({ where: { businessId, status: "ACTIVE" } }),
+  const [lowStockProducts, sales30, aov30, aovPrev30, expensesThisMonth, expensesPrevMonth, ordersByDay] = await Promise.all([
     prisma.product.findMany({ where: { businessId, status: "ACTIVE", reorderLevel: { gt: 0 } } }),
     prisma.sale.findMany({ where: { businessId, date: { gte: getRange("30d").from } } }),
-    prisma.sale.findMany({ where: { businessId, date: { gte: getRange("week").from } } }),
-    prisma.sale.findMany({ where: { businessId, date: { lt: getRange("week").from, gte: addDays(getRange("week").from, -7) } } }),
     prisma.order.findMany({ where: { businessId, status: { not: "CANCELLED" }, orderDate: { gte: getRange("30d").from } } }),
     prisma.order.findMany({
       where: { businessId, status: { not: "CANCELLED" }, orderDate: { lt: getRange("30d").from, gte: addDays(getRange("30d").from, -30) } },
@@ -394,7 +372,7 @@ export async function generateInsights(businessId: string, today: any, now: Date
     if (Math.abs(delta) >= 5) {
       insights.push({
         type: delta > 0 ? "positive" : "negative",
-        text: `Average order value ${delta > 0 ? "increased" : "decreased"} ${Math.abs(delta).toFixed(0)}% vs the prior 30 days (${Math.round(aov)} vs ${Math.round(aovPrev)} ${today.currency ?? "PKR"}).`,
+        text: `Average order value ${delta > 0 ? "increased" : "decreased"} ${Math.abs(delta).toFixed(0)}% vs the prior 30 days (${Math.round(aov)} vs ${Math.round(aovPrev)} PKR).`,
       });
     }
   }
@@ -433,7 +411,7 @@ export async function generateInsights(businessId: string, today: any, now: Date
     const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const best = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0];
     if (best && best[1] > 0) {
-      insights.push({ type: "info", text: `${dayNames[best[0]]} generated your highest sales this week (${Math.round(best[1])} ${today.currency ?? "PKR"}).` });
+      insights.push({ type: "info", text: `${dayNames[best[0]]} generated your highest sales this week (${Math.round(best[1])} PKR).` });
     }
   }
 

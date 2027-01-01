@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/auth";
 import { sendReceiptEmail } from "@/lib/email";
 import { ok, fail, handleActionError, type ActionResult } from "@/lib/actions";
 
-export async function sendOrderReceiptAction(orderId: string): Promise<ActionResult> {
+export async function sendOrderReceiptAction(orderId: string): Promise<ActionResult<{ sent: boolean; to: string }>> {
   try {
     const session = await requireAuth();
     const businessId = session.businessId;

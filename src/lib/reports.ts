@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { startOfDay, endOfDay } from "@/lib/utils";
+import { getSharedReport } from "@/lib/reporting-core";
 
 export type ReportRange = { from: Date; to: Date };
 
@@ -46,15 +47,8 @@ export function reportRange(key: string, customFrom?: string, customTo?: string)
 }
 
 export async function getReportsData(businessId: string, range: ReportRange) {
-  const [sales, orders, allOrders, expenses, purchases, movementRows, customers, products, salesTxs] = await Promise.all([
-    prisma.sale.findMany({
-      where: { businessId, date: { gte: range.from, lte: range.to } },
-      include: { product: { include: { category: true } } },
-    }),
-    prisma.order.findMany({
-      where: { businessId, status: "COMPLETED", orderDate: { gte: range.from, lte: range.to } },
-      include: { customer: true, items: true },
-    }),
+  const [shared, allOrders, expenses, purchases, movementRows, customers, products] = await Promise.all([
+    getSharedReport(businessId, range),
     prisma.order.findMany({
       where: { businessId, orderDate: { gte: range.from, lte: range.to } },
       include: { customer: true, items: true },
@@ -68,14 +62,15 @@ export async function getReportsData(businessId: string, range: ReportRange) {
       include: { orders: { where: { orderDate: { gte: range.from, lte: range.to }, status: { not: "CANCELLED" } } } },
     }),
     prisma.product.findMany({ where: { businessId } }),
-    prisma.financialTransaction.findMany({ where: { businessId, date: { gte: range.from, lte: range.to } } }),
   ]);
 
-  const revenue = orders.reduce((s, o) => s + o.total, 0);
-  const refunds = salesTxs.filter((t) => t.type === "REFUND").reduce((s, t) => s + t.moneyOut, 0);
-  const netSales = revenue - refunds;
-  const cogs = orders.reduce((s, o) => s + o.totalCogs, 0);
-  const grossProfit = orders.reduce((s, o) => s + (o.grossProfit ?? Math.round((o.total - o.totalCogs) * 100) / 100), 0) - refunds;
+  const sales = shared.sales;
+  const orders = shared.orders.filter((o) => o.status === "COMPLETED" && o.paymentStatus !== "UNPAID" && !o.isComplimentary);
+  const revenue = shared.revenue;
+  const refunds = shared.refunds;
+  const netSales = shared.netCollected;
+  const cogs = shared.cogs;
+  const grossProfit = shared.grossProfit;
   const expensesTotal = expenses.reduce((s, e) => s + e.amount, 0);
   const netProfit = grossProfit - expensesTotal;
   const purchasesTotal = purchases.reduce((s, p) => s + p.totalCost, 0);
@@ -198,8 +193,8 @@ export async function getReportsData(businessId: string, range: ReportRange) {
     expensesTotal,
     netProfit,
     purchasesTotal,
-    cashIn: salesTxs.reduce((s, t) => s + t.moneyIn, 0),
-    cashOut: salesTxs.reduce((s, t) => s + t.moneyOut, 0),
+    cashIn: shared.cashMovement.moneyIn,
+    cashOut: shared.cashMovement.moneyOut,
   };
 
   return {

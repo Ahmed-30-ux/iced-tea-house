@@ -5,6 +5,9 @@ export type BusinessSettings = {
   paymentMethods: string[];
   expenseCategories: string[];
   discountOptions: number[];
+  trackStock: boolean;
+  allowUnpaid: boolean;
+  eventExpensesForStaff: boolean;
   notifications: Record<string, boolean>;
   customNotifications: string[];
   [key: string]: unknown;
@@ -15,6 +18,9 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   paymentMethods: ["CASH", "BANK_TRANSFER", "CARD", "OTHER"],
   expenseCategories: ["Rent", "Utilities", "Salaries", "Marketing", "Transport", "Packaging", "Maintenance", "Supplies", "Other"],
   discountOptions: [5, 10, 15, 20],
+  trackStock: true,
+  allowUnpaid: false,
+  eventExpensesForStaff: false,
   notifications: {
     lowStock: true,
     outOfStock: true,

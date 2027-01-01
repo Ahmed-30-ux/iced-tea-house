@@ -30,7 +30,7 @@ export function MovementTrendChart({
           <YAxis tickLine={false} axisLine={false} fontSize={11} />
           <Tooltip
             contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }}
-            formatter={(value: any, name: any) => [String(value), name]}
+            formatter={(value, name) => [String(value), String(name ?? "")]}
           />
           <Bar dataKey="in" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={26} name="In" />
           <Bar dataKey="out" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={26} name="Out" />

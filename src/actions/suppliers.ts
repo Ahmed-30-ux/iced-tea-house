@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { createSupplier } from "@/lib/business";
 import { ok, handleActionError } from "@/lib/actions";
 
-export async function createSupplierAction(prevState: any, formData: FormData) {
+export async function createSupplierAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const supplier = await createSupplier({

@@ -2,10 +2,9 @@
 
 import { createCustomer, updateCustomer } from "@/lib/business";
 import { requireAuth } from "@/lib/auth";
-import { createCustomerSchema, parseForm } from "@/lib/validations";
 import { ok, handleActionError } from "@/lib/actions";
 
-export async function createCustomerAction(prevState: any, formData: FormData) {
+export async function createCustomerAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const customer = await createCustomer({
@@ -21,7 +20,7 @@ export async function createCustomerAction(prevState: any, formData: FormData) {
   }
 }
 
-export async function updateCustomerAction(prevState: any, formData: FormData) {
+export async function updateCustomerAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const customer = await updateCustomer({

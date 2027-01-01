@@ -18,7 +18,7 @@ export async function getLocationsAction() {
   }
 }
 
-export async function createLocationAction(prevState: any, formData: FormData) {
+export async function createLocationAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     if (!session.businessId) return fail("No business");

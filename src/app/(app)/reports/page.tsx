@@ -41,12 +41,7 @@ export default async function ReportsPage({
         description={`${new Date(range.from).toLocaleDateString()} — ${new Date(range.to).toLocaleDateString()}`}
       />
       <ReportsClient
-        data={
-          {
-            ...data,
-            range: { from: range.from.toISOString(), to: range.to.toISOString() },
-          } as any
-        }
+        data={data}
         activeRange={rangeKey}
         archivedSections={archivedSections}
       />

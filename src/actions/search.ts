@@ -54,6 +54,6 @@ export async function globalSearch(query: string): Promise<ActionResult<SearchDa
       purchases: purchases.map((p) => ({ id: p.id, purchaseNumber: p.purchaseNumber, totalCost: p.totalCost, supplier: p.supplier ? { name: p.supplier.name } : null })),
     });
   } catch (e) {
-    return handleActionError(e);
+    return handleActionError<SearchData>(e);
   }
 }

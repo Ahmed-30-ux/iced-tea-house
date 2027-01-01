@@ -1,14 +1,12 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { createPurchase, receivePurchase, cancelPurchase } from "@/lib/business";
-import { createPurchaseSchema } from "@/lib/validations";
-import { ok, fail, handleActionError } from "@/lib/actions";
+import { ok, handleActionError } from "@/lib/actions";
 
-function num(v: any) { return parseFloat(v ?? "0"); }
+function num(v: unknown) { return parseFloat(String(v ?? "0")); }
 
-export async function createPurchaseAction(prevState: any, formData: FormData) {
+export async function createPurchaseAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const itemsRaw = formData.getAll("itemName");

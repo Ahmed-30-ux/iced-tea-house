@@ -53,9 +53,9 @@ export const SalesTrendChart = memo(function SalesTrendChart({
         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} dy={8} interval={compact ? "preserveStartEnd" : undefined} />
         <YAxis tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
-        <Tooltip contentStyle={tooltipStyle} formatter={(value: any, name?: any) => {
+        <Tooltip contentStyle={tooltipStyle} formatter={(value, name) => {
           if (name === "orders") return [value, "Orders"];
-          return [new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(value), name === "sales" ? "Sales" : "Profit"];
+          return [new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(Number(value ?? 0)), name === "sales" ? "Sales" : "Profit"];
         }} />
         <Area type="monotone" dataKey="sales" stroke="#b8860b" strokeWidth={2.5} fill="url(#salesFill)" dot={false} activeDot={{ r: 4 }} />
         <Area type="monotone" dataKey="profit" stroke="#8b5a2b" strokeWidth={2} fill="url(#profitFill)" dot={false} activeDot={{ r: 4 }} />
@@ -88,7 +88,7 @@ export const DonutChart = memo(function DonutChart({
             <Cell key={i} fill={COLORS[i % COLORS.length]} />
           ))}
         </Pie>
-        <Tooltip contentStyle={tooltipStyle} formatter={(value: any) => [format(value), ""]} />
+        <Tooltip contentStyle={tooltipStyle} formatter={(value) => [format(Number(value ?? 0)), ""]} />
         <Legend wrapperStyle={{ fontSize: "11px", color: "#64748b", fontWeight: 500 }} />
       </PieChart>
     </ResponsiveContainer>
@@ -102,7 +102,7 @@ export const BarTrendChart = memo(function BarTrendChart({
   height = 260,
   label,
 }: {
-  data: any[];
+  data: Record<string, string | number>[];
   dataKey?: string;
   color?: string;
   height?: number;
@@ -114,8 +114,8 @@ export const BarTrendChart = memo(function BarTrendChart({
         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} dy={8} />
         <YAxis tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
-        <Tooltip contentStyle={tooltipStyle} formatter={(value: any, _name?: any) => {
-          return [label ? label : `Value: ${new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(value)}`, ""];
+        <Tooltip contentStyle={tooltipStyle} formatter={(value) => {
+          return [label ? label : `Value: ${new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(Number(value ?? 0))}`, ""];
         }} />
         <Bar dataKey={dataKey} fill={color} radius={[6, 6, 0, 0]} maxBarSize={40} />
       </BarChart>

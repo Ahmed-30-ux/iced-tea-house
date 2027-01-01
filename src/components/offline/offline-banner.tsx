@@ -17,14 +17,14 @@ export function OfflineBanner() {
   }
 
   useEffect(() => {
-    setOnline(navigator.onLine);
+    queueMicrotask(() => setOnline(navigator.onLine));
     const up = () => { setOnline(true); refresh(); };
     const down = () => { setOnline(false); refresh(); };
     const synced = () => { refresh(); };
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
     window.addEventListener("ith:synced", synced);
-    refresh();
+    queueMicrotask(() => { void refresh(); });
     const t = setInterval(refresh, 5000);
     return () => {
       window.removeEventListener("online", up);

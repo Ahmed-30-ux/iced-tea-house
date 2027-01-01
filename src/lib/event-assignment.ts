@@ -18,7 +18,7 @@ export type EventDayAssignment = {
   closedDay: { eventName: string; dayName: string } | null;
 };
 
-function previousDateKey(dateKey: string) {
+export function previousDateKey(dateKey: string) {
   const day = new Date(`${dateKey}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() - 1);
   return day.toISOString().slice(0, 10);

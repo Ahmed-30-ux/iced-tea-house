@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCheck, Package, ShoppingCart, Wallet, AlertTriangle, CalendarClock, Trophy, Megaphone } from "lucide-react";
 import { getCustomNotifications, getNotifications, markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
-import { formatCurrency, relativeTime } from "@/lib/utils";
+import { relativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
 type Notification = {
@@ -32,12 +32,12 @@ export function NotificationsButton() {
 
   const load = useCallback(async () => {
     const [res, notices] = await Promise.all([getNotifications(), getCustomNotifications()]);
-    if (res.ok) setItems(res.data as Notification[]);
+    if (res.ok) setItems(res.data.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })));
     if (notices.ok) setCustom(notices.data as string[]);
   }, []);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [load]);

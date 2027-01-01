@@ -70,14 +70,14 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
         toast.success(`${item.name} saved offline — will sync when internet returns`);
         setConfirmation(null);
         window.dispatchEvent(new Event("ith:sync-request"));
-      } catch (e: any) {
-        toast.error(e?.message || "Could not save this change offline");
+      } catch (e: unknown) {
+        toast.error(e instanceof Error ? e.message : "Could not save this change offline");
       } finally {
         setBusy(null);
       }
       return;
     }
-    let res: any;
+    let res: Awaited<ReturnType<typeof toggleProductSoldOutAction>>;
     try {
       res = await toggleProductSoldOutAction(item.id, soldOut);
     } catch {

@@ -21,6 +21,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { printReceiptWindow, escapeHtml } from "@/lib/print";
 import { normalizeCupName } from "@/lib/cup-names";
 import { createOrderAction } from "@/actions/orders";
+import type { ActionResult } from "@/lib/actions";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Product = {
@@ -88,6 +89,7 @@ export function NewOrderClient({
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [receiptConfirmed, setReceiptConfirmed] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [discountMode, setDiscountMode] = useState<"amount" | "percent">("percent");
   const [submitting, setSubmitting] = useState(false);
@@ -103,6 +105,7 @@ export function NewOrderClient({
   const [adjustPercent, setAdjustPercent] = useState(25);
   const [adjustReason, setAdjustReason] = useState("");
   const submitLock = useRef(false);
+  const submitOperationId = useRef<string | null>(null);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -214,7 +217,9 @@ export function NewOrderClient({
   const change = paymentMethod === "CASH" && !isComplimentary ? Math.max(0, cashReceived - total) : 0;
   const shortfall = paymentMethod === "CASH" && !isComplimentary && cashReceived > 0 && cashReceived < total;
   const totalUnits = cart.reduce((s, i) => s + i.quantity, 0);
-  const canSave = !submitting && cart.length > 0 && !shortfall;
+  const canSave = !submitting && cart.length > 0 && !shortfall
+    && (isComplimentary || paymentMethod !== "CASH" || cashReceived >= total)
+    && (isComplimentary || paymentMethod === "CASH" || receiptConfirmed);
 
   const togglePreset = (pct: number) => {
     if (discountMode === "percent" && discount === pct) {
@@ -241,6 +246,10 @@ export function NewOrderClient({
     }
     if (pct > 20 && !adjustReason.trim()) {
       toast.error("A reason is required for discounts above 20%");
+      return;
+    }
+    if (pct > 20 && !canAuthorize) {
+      toast.error("Discounts above 20% require an owner to approve and complete this sale.");
       return;
     }
     setDiscountMode("percent");
@@ -273,7 +282,8 @@ export function NewOrderClient({
     form.append("customerName", name);
     form.append("customerPhone", customerPhone.trim());
     form.append("paymentMethod", isComplimentary ? "OTHER" : paymentMethod);
-    form.append("amountPaid", isComplimentary ? "0" : String(total));
+    form.append("amountPaid", isComplimentary ? "0" : String(paymentMethod === "CASH" ? cashReceived : total));
+    form.append("receiptConfirmed", String(receiptConfirmed));
     form.append("paymentStatus", "PAID");
     form.append("status", "COMPLETED");
     form.append("orderType", "DINE_IN");
@@ -301,7 +311,8 @@ export function NewOrderClient({
       eventDayId: assignment.dayId ?? null,
       discount: discountAmount,
       paymentMethod: isComplimentary ? "OTHER" : paymentMethod,
-      amountPaid: isComplimentary ? 0 : total,
+      amountPaid: isComplimentary ? 0 : (paymentMethod === "CASH" ? cashReceived : total),
+      receiptConfirmed,
       paymentStatus: "PAID",
       status: "COMPLETED",
       orderType: "DINE_IN",
@@ -317,8 +328,32 @@ export function NewOrderClient({
         instructions: item.instructions,
       })),
     };
+    const operationContent = JSON.stringify(payload);
+    let operationId = submitOperationId.current;
+    if (!operationId && typeof window !== "undefined") {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("ith:pending-sale-operation") || "null") as { id?: string; content?: string } | null;
+        if (saved?.id && saved.content === operationContent) operationId = saved.id;
+      } catch {
+        // Ignore corrupt or unavailable browser storage; a new ID is generated below.
+      }
+    }
+    operationId ??= typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : null;
+    if (!operationId) {
+      submitLock.current = false;
+      setSubmitting(false);
+      toast.error("Secure operation IDs are unavailable on this device. Connect to a secure browser and retry.");
+      return;
+    }
+    submitOperationId.current = operationId;
+    try {
+      sessionStorage.setItem("ith:pending-sale-operation", JSON.stringify({ id: operationId, content: operationContent }));
+    } catch {
+      // The in-memory ref still protects retries during this page lifetime.
+    }
+    form.append("operationId", operationId);
 
-    const finish = (orderNumber: string) => {
+    const finish = () => {
       setCart([]);
       setRemoved(null);
       setCupName("");
@@ -328,6 +363,9 @@ export function NewOrderClient({
       setAdjustReason("");
       setCashReceived(0);
       setIsComplimentary(false);
+      setReceiptConfirmed(false);
+      submitOperationId.current = null;
+      try { sessionStorage.removeItem("ith:pending-sale-operation"); } catch {}
       setDrinksToday((v) => v + totalUnits);
     };
 
@@ -341,7 +379,7 @@ export function NewOrderClient({
         const orderNumber = `#${nextNum}`;
         const createdAt = new Date().toISOString();
         const saved = await store.queueOrder({
-          localId: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : "ord-" + Date.now(),
+          localId: operationId,
           orderNumber,
           createdAt,
           payload,
@@ -370,10 +408,10 @@ export function NewOrderClient({
         });
         if (!printed) toast.error("Print window blocked — allow popups, or print from Recent orders.");
         toast.success(`Saved offline as ${orderNumber}. Will sync automatically when internet returns.`);
-        finish(orderNumber);
+        finish();
         window.dispatchEvent(new Event("ith:sync-request"));
-      } catch (e: any) {
-        toast.error("Could not save this order on this device: " + (e?.message || "storage error"));
+      } catch (e: unknown) {
+        toast.error("Could not save this order on this device: " + (e instanceof Error ? e.message : "storage error"));
       }
     };
 
@@ -384,7 +422,7 @@ export function NewOrderClient({
       return;
     }
 
-    let res: any;
+    let res: ActionResult;
     try {
       res = await createOrderAction(null, form);
     } catch {
@@ -413,11 +451,13 @@ export function NewOrderClient({
       });
       if (!printed) toast.error("Print window blocked — allow popups, or open the order and click Receipt.");
       toast.success(isComplimentary ? "Complimentary order recorded" : "Sale saved. Ready to print.");
-      finish(String(order.orderNumber ?? ""));
+      finish();
       router.push("/orders/" + order.id);
       router.refresh();
     } else {
       // Server rejected for a business reason (not a network problem): do not silently queue.
+      submitOperationId.current = null;
+      try { sessionStorage.removeItem("ith:pending-sale-operation"); } catch {}
       toast.error("Not saved. Check storage and retry. " + (res.error ?? ""));
     }
   };
@@ -691,7 +731,7 @@ export function NewOrderClient({
                     key={v}
                     type="button"
                     disabled={isComplimentary}
-                    onClick={() => setPaymentMethod(v)}
+                    onClick={() => { setPaymentMethod(v); setReceiptConfirmed(false); }}
                     className={cn(
                       "flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] border text-[11px] font-semibold transition-colors disabled:opacity-50",
                       !isComplimentary && paymentMethod === v
@@ -717,7 +757,10 @@ export function NewOrderClient({
                   </div>
                 </div>
               ) : !isComplimentary ? (
-                <p className="mt-1.5 text-[11px] text-[#70584c]">Confirm receipt on the separate channel. No transaction ID is recorded.</p>
+                <label className="mt-2 flex items-start gap-2 text-[11px] text-[#70584c]">
+                  <input type="checkbox" checked={receiptConfirmed} onChange={(e) => setReceiptConfirmed(e.target.checked)} />
+                  <span>Receipt confirmed separately on {paymentMethod.replaceAll("_", " ").toLowerCase()}. No transaction ID is recorded.</span>
+                </label>
               ) : null}
             </div>
 

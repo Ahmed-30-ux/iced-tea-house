@@ -2,12 +2,11 @@
 
 import { createExpense } from "@/lib/business";
 import { requireAuth } from "@/lib/auth";
-import { createExpenseSchema, parseForm } from "@/lib/validations";
 import { ok, handleActionError } from "@/lib/actions";
 
-function num(v: any) { return parseFloat(v ?? "0"); }
+function num(v: unknown) { return parseFloat(String(v ?? "0")); }
 
-export async function createExpenseAction(prevState: any, formData: FormData) {
+export async function createExpenseAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const expense = await createExpense({

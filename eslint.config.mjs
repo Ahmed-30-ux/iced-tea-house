@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // This directory is an older, independent git submodule, not this app.
+    "iced-tea-house/**",
   ]),
 ]);
 

@@ -100,7 +100,7 @@ export function OrdersClient({ initialOrders, isStaff = false }: { initialOrders
   }, [isStaff]);
 
   useEffect(() => {
-    loadLocal();
+    void Promise.resolve().then(loadLocal);
     window.addEventListener("ith:synced", loadLocal);
     window.addEventListener("online", loadLocal);
     const t = setInterval(loadLocal, 8000);

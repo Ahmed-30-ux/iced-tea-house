@@ -34,6 +34,14 @@ model Business {
   notifications         Notification[]
   auditLogs             AuditLog[]
   events                Event[]
+  saleOperations        SaleOperation[]
+  slipSequences         SlipSequence[]
+  approvalRequests      ApprovalRequest[]
+  refundRecords         RefundRecord[]
+  orderCorrections      OrderCorrection[]
+  pushSubscriptions     PushSubscription[]
+  deviceEnrollments     DeviceEnrollment[]
+  pendingNotifications  PendingNotification[]
 }
 
 model Location {
@@ -67,6 +75,7 @@ model User {
   expenses              Expense[]
   financialTransactions FinancialTransaction[]
   auditLogs             AuditLog[]
+  pushSubscriptions     PushSubscription[]
 }
 
 enum Role {
@@ -99,6 +108,7 @@ model Product {
   supplier      String?
   imageUrl      String?
   status        ProductStatus       @default(ACTIVE)
+  isDrink       Boolean             @default(true)
   isDemo        Boolean             @default(false)
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
@@ -168,6 +178,17 @@ model Order {
   eventDayId      String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+  // Exact paisa minor-unit twins for sales posted by the authoritative sale command.
+  // Legacy rows keep these NULL and are converted explicitly from the float columns.
+  subtotalMinor   Int?
+  discountMinor   Int?
+  cardFeeMinor    Int?
+  totalMinor      Int?
+  amountPaidMinor Int?
+  totalCogsMinor  Int?
+  grossProfitMinor Int?
+  refundedMinor   Int            @default(0)
+  voidedAt        DateTime?
   business        Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
   location        Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
   customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
@@ -175,12 +196,22 @@ model Order {
   items           OrderItem[]
   payments        Payment[]
   sales           Sale[]
+  refunds         RefundRecord[]
+  corrections     OrderCorrection[]
   eventDay        EventDay?      @relation(fields: [eventDayId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, orderNumber])
+  @@index([businessId, orderDate])
 }
 
 enum OrderStatus {
+  DRAFT
   COMPLETED
+  UNPAID
+  PAID
   CANCELLED
+  VOID
+  REFUNDED
   ORDER_REFUND
   RETURNED
 }
@@ -225,6 +256,12 @@ model OrderItem {
   discount     Float    @default(0)
   lineTotal    Float
   instructions String?
+  size         String?
+  isComplimentary Boolean @default(false)
+  unitPriceMinor Int?
+  costPriceMinor Int?
+  discountMinor Int?
+  lineTotalMinor Int?
   order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 }
@@ -361,6 +398,10 @@ model FinancialTransaction {
   balance       Float
   paymentMethod PaymentMethod?
   userId        String?
+  operationId   String?
+  moneyInMinor  Int?
+  moneyOutMinor Int?
+  balanceMinor  Int?
   createdAt     DateTime        @default(now())
   business      Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -384,6 +425,8 @@ model Payment {
   method     PaymentMethod
   date       DateTime      @default(now())
   reference  String?
+  amountMinor Int?
+  operationId String?
   createdAt  DateTime      @default(now())
   order      Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
   customer   Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
@@ -399,6 +442,10 @@ model Sale {
   revenue     Float
   cost        Float
   profit      Float
+  revenueMinor Int?
+  costMinor   Int?
+  profitMinor Int?
+  isComplimentary Boolean @default(false)
   date        DateTime @default(now())
   order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
   product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -427,4 +474,141 @@ model AuditLog {
   createdAt  DateTime  @default(now())
   business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// ===== AUTHORITATIVE OPERATIONS, APPROVALS, DEVICES (additive) =====
+
+model SaleOperation {
+  id          String    @id @default(cuid())
+  businessId  String
+  operationId String
+  kind        String    @default("SALE")
+  contentHash String
+  status      String    @default("POSTED")
+  orderId     String?
+  resultJson  String?
+  error       String?
+  createdAt   DateTime  @default(now())
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, operationId])
+  @@index([businessId, createdAt])
+}
+
+model SlipSequence {
+  businessId String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model RefundRecord {
+  id             String   @id @default(cuid())
+  businessId     String
+  orderId        String
+  operationId    String
+  amountMinor    Int
+  method         String
+  reason         String
+  approvedById   String?
+  approvedByName String?
+  date           DateTime @default(now())
+  createdAt      DateTime @default(now())
+  business       Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, operationId])
+  @@index([businessId, orderId])
+}
+
+model OrderCorrection {
+  id          String   @id @default(cuid())
+  businessId  String
+  orderId     String
+  operationId String
+  actorId     String
+  actorName   String
+  field       String
+  beforeValue String?
+  afterValue  String?
+  reason      String
+  createdAt   DateTime @default(now())
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, operationId])
+}
+
+model ApprovalRequest {
+  id              String    @id @default(cuid())
+  businessId      String
+  kind            String
+  status          String    @default("PENDING")
+  requestedById   String
+  requestedByName String
+  targetId        String?
+  draftRevision   String?
+  payloadJson     String
+  reason          String?
+  amountMinor     Int?
+  eventDayId      String?
+  expiresAt       DateTime
+  decidedById     String?
+  decidedByName   String?
+  decisionNote    String?
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  business        Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, createdAt])
+}
+
+model PushSubscription {
+  id         String   @id @default(cuid())
+  businessId String
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, userId])
+}
+
+model DeviceEnrollment {
+  id             String    @id @default(cuid())
+  businessId     String
+  deviceName     String
+  deviceKeyHash  String    @unique
+  allowedUserIds String
+  offlineApproverId String?
+  enrolledById   String
+  enrolledAt     DateTime  @default(now())
+  validUntil     DateTime
+  revokedAt      DateTime?
+  lastSyncAt     DateTime?
+  lastSlipNumber Int       @default(0)
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, revokedAt])
+}
+
+model PendingNotification {
+  id           String    @id @default(cuid())
+  businessId   String
+  type         String
+  title        String
+  message      String
+  attempts     Int       @default(0)
+  nextAttemptAt DateTime @default(now())
+  deliveredAt  DateTime?
+  error        String?
+  createdAt    DateTime  @default(now())
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, deliveredAt, nextAttemptAt])
 }

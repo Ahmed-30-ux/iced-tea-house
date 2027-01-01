@@ -26,13 +26,17 @@ export default async function SettingsPage() {
     prisma.category.findMany({ where: { businessId: session.businessId }, orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } }),
     prisma.location.findMany({ where: { businessId: session.businessId }, orderBy: { name: "asc" } }),
   ]);
-  let rawSettings: any = {};
-  try { rawSettings = business?.settings ? JSON.parse(business.settings) : {}; } catch { rawSettings = {}; }
+  let rawSettings: Record<string, unknown> = {};
+  try { rawSettings = business?.settings ? JSON.parse(business.settings) as Record<string, unknown> : {}; } catch { rawSettings = {}; }
+  const rawNotifications = rawSettings.notifications;
+  const notificationPreferences = rawNotifications && typeof rawNotifications === "object" && !Array.isArray(rawNotifications)
+    ? Object.fromEntries(Object.entries(rawNotifications).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"))
+    : { lowStock: true, outOfStock: true, unpaidOrders: true, largeExpenses: true, eventReminders: true, achievements: true };
   const preferences = {
     paymentMethods: Array.isArray(rawSettings.paymentMethods) ? rawSettings.paymentMethods : ["CASH", "BANK_TRANSFER", "CARD", "OTHER"],
     expenseCategories: Array.isArray(rawSettings.expenseCategories) ? rawSettings.expenseCategories : ["Rent", "Utilities", "Salaries", "Marketing", "Transport", "Packaging", "Maintenance", "Supplies", "Other"],
     discountOptions: Array.isArray(rawSettings.discountOptions) ? rawSettings.discountOptions : [5, 10, 15, 20],
-    notifications: rawSettings.notifications ?? { lowStock: true, outOfStock: true, unpaidOrders: true, largeExpenses: true, eventReminders: true, achievements: true },
+    notifications: notificationPreferences,
     customNotifications: Array.isArray(rawSettings.customNotifications) ? rawSettings.customNotifications : [],
   };
 

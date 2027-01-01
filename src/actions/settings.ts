@@ -2,10 +2,9 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
-import { hashPassword } from "@/lib/auth";
 import { ok, fail, handleActionError } from "@/lib/actions";
 
-export async function updateBusinessInfoAction(prevState: any, formData: FormData) {
+export async function updateBusinessInfoAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     if (!session.businessId) return fail("No business");
@@ -24,7 +23,7 @@ export async function updateBusinessInfoAction(prevState: any, formData: FormDat
   }
 }
 
-export async function updateProfileAction(prevState: any, formData: FormData) {
+export async function updateProfileAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     await prisma.user.update({
@@ -40,7 +39,7 @@ export async function updateProfileAction(prevState: any, formData: FormData) {
   }
 }
 
-export async function changePasswordAction(prevState: any, formData: FormData) {
+export async function changePasswordAction(_prevState: unknown, formData: FormData) {
   try {
     const session = await requireAuth();
     const current = String(formData.get("currentPassword"));

@@ -134,18 +134,18 @@ function txDone(tx: IDBTransaction) {
   });
 }
 
-async function put(store: string, value: any) {
+async function put(store: string, value: unknown) {
   const db = await openDb();
   const tx = db.transaction(store, "readwrite");
   tx.objectStore(store).put(value);
   await txDone(tx);
   db.close();
 }
-async function getAll(store: string): Promise<any[]> {
+async function getAll(store: string): Promise<unknown[]> {
   const db = await openDb();
   const tx = db.transaction(store, "readonly");
   const req = tx.objectStore(store).getAll();
-  const res = await new Promise<any[]>((resolve, reject) => {
+  const res = await new Promise<unknown[]>((resolve, reject) => {
     req.onsuccess = () => resolve(req.result || []);
     req.onerror = () => reject(req.error);
   });
@@ -170,12 +170,12 @@ export async function queueOrder(order: Omit<OutboxOrder, "localId" | "kind" | "
 }
 export async function getAllOutboxOrders(): Promise<OutboxOrder[]> {
   const all = (await getAll("outbox")) as OutboxRecord[];
-  return all.filter((o): o is OutboxOrder => ((o as any).kind ?? "order") === "order").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return all.filter((o): o is OutboxOrder => (o.kind ?? "order") === "order").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 export async function getPendingOrders(): Promise<OutboxOrder[]> {
   const all = (await getAll("outbox")) as OutboxRecord[];
   return all
-    .filter((o): o is OutboxOrder => !o.synced && ((o as any).kind ?? "order") === "order")
+    .filter((o): o is OutboxOrder => !o.synced && (o.kind ?? "order") === "order")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 export async function markOrderSynced(localId: string, synced?: { orderId?: string; orderNumber?: string }) {
@@ -250,18 +250,18 @@ export async function markProductStatusError(localId: string, error: string) {
 
 export async function getSyncSnapshot() {
   const all = (await getAll("outbox")) as OutboxRecord[];
-  const meta = (await getAll("meta")) as any[];
+  const meta = (await getAll("meta")) as { key: string; value?: unknown }[];
   const last = meta.find((m) => m.key === "lastSync");
   return { pending: all.filter((o) => !o.synced).length, lastSync: (last?.value as string) || null };
 }
 export async function setLastSync(v: string) {
   await put("meta", { key: "lastSync", value: v });
 }
-export async function cacheCatalog(key: string, data: any) {
+export async function cacheCatalog(key: string, data: unknown) {
   await put("catalog", { key, data, savedAt: new Date().toISOString() });
 }
 export async function getCachedCatalog<T>(key: string): Promise<T | null> {
-  const all = (await getAll("catalog")) as any[];
+  const all = (await getAll("catalog")) as { key: string; data?: unknown }[];
   const row = all.find((r) => r.key === key);
   return (row?.data as T) ?? null;
 }

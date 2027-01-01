@@ -28,7 +28,7 @@ export function EventExpenseClient({ days, categories, paymentMethods }: { days:
   }, []);
 
   useEffect(() => {
-    loadPending();
+    void Promise.resolve().then(loadPending);
     window.addEventListener("ith:synced", loadPending);
     window.addEventListener("online", loadPending);
     return () => {
