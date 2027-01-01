@@ -8,6 +8,7 @@ import { CounterHeader } from "@/components/layout/counter-header";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { SwRegister } from "@/components/offline/sw-register";
 import { SyncBoot } from "@/components/offline/sync-boot";
+import { OfflineLinks } from "@/components/offline/offline-links";
 import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { UpcomingEventInfo } from "@/lib/event-reminders";
@@ -35,6 +36,7 @@ export function AppShell({ children, session, hasActiveEvent, upcomingEvent, arc
             <div className="mx-auto max-w-[1680px] px-4 py-4">
               <SwRegister />
               <SyncBoot />
+              <OfflineLinks />
               <OfflineBanner />
               {children}
             </div>

@@ -58,6 +58,7 @@ export function NewOrderClient({
   eventAssignment,
   discountOptions,
   paymentMethods: enabledPaymentMethods,
+  cardFeePercent = 2.5,
 }: {
   products: Product[];
   categories: Category[];
@@ -66,12 +67,22 @@ export function NewOrderClient({
   staffName: string;
   cupHistory: Record<string, CupHistoryEntry>;
   phoneHistory: Record<string, PhoneHistoryEntry>;
-  eventAssignment: { activeLabel: string | null; closedLabel: string | null };
+  eventAssignment: { activeLabel: string | null; closedLabel: string | null; dayId?: string | null };
   discountOptions: number[];
   paymentMethods: string[];
+  cardFeePercent?: number;
 }) {
   const router = useRouter();
-  const visiblePayments = payments.filter((p) => enabledPaymentMethods.includes(p.v));
+  const [productList, setProductList] = useState(products);
+  const [categoryList, setCategoryList] = useState(categories);
+  const [cupHistoryState, setCupHistory] = useState(cupHistory);
+  const [phoneHistoryState, setPhoneHistory] = useState(phoneHistory);
+  const [drinksToday, setDrinksToday] = useState(drinksSoldToday);
+  const [discountOptionsState, setDiscountOptions] = useState(discountOptions);
+  const [enabledPaymentsState, setEnabledPayments] = useState(enabledPaymentMethods);
+  const [assignment, setAssignment] = useState(eventAssignment);
+  const [cardFeePct, setCardFeePct] = useState(cardFeePercent);
+  const visiblePayments = payments.filter((p) => enabledPaymentsState.includes(p.v));
   const [online, setOnline] = useState(true);
   const [selectedCat, setSelectedCat] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -104,7 +115,40 @@ export function NewOrderClient({
     };
   }, []);
 
-  const filtered = products.filter((p) => {
+  // When offline, hydrate from the last cached staff snapshot so menu, sold-out
+  // flags, discounts, cup/phone history and event labels stay up to date.
+  useEffect(() => {
+    if (navigator.onLine) return;
+    let active = true;
+    (async () => {
+      try {
+        const store = await import("@/lib/offline/store");
+        const snap = await store.getCachedStaffSnapshot();
+        if (!active || !snap) return;
+        setProductList(snap.products.map((p) => ({
+          id: p.id,
+          name: p.name,
+          sellingPrice: p.sellingPrice,
+          largePrice: p.largePrice,
+          costPrice: canAuthorize ? p.costPrice : 0,
+          currentStock: p.currentStock,
+          categoryId: p.categoryId,
+          imageUrl: p.imageUrl,
+          soldOut: p.status !== "ACTIVE",
+        })));
+        setCategoryList(snap.categories);
+        setCupHistory(snap.cupHistory as Record<string, CupHistoryEntry>);
+        setPhoneHistory(snap.phoneHistory as Record<string, PhoneHistoryEntry>);
+        setDiscountOptions(snap.settings.discountOptions);
+        setEnabledPayments(snap.settings.paymentMethods);
+        setCardFeePct(snap.settings.cardFeePercent);
+        setAssignment((prev) => ({ ...prev, ...snap.eventAssignment }));
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, [canAuthorize]);
+
+  const filtered = productList.filter((p) => {
     const matchesCat = selectedCat === "all" || p.categoryId === selectedCat;
     const matchesQuery = p.name.toLowerCase().includes(query.toLowerCase());
     return matchesCat && matchesQuery;
@@ -160,7 +204,7 @@ export function NewOrderClient({
   };
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  const cardFee = paymentMethod === "CARD" && !isComplimentary ? Math.round(subtotal * 0.025 * 100) / 100 : 0;
+  const cardFee = paymentMethod === "CARD" && !isComplimentary ? Math.round(subtotal * cardFeePct / 100 * 100) / 100 : 0;
   const discountAmount = isComplimentary
     ? subtotal
     : discountMode === "percent"
@@ -248,7 +292,107 @@ export function NewOrderClient({
       form.append("itemProductId", item.productId);
       form.append("itemInstructions", item.instructions);
     }
-    const res = await createOrderAction(null, form);
+    const payload = {
+      customerId: null,
+      customerName: name,
+      customerPhone: customerPhone.trim() || null,
+      cupName: name,
+      staffName,
+      eventDayId: assignment.dayId ?? null,
+      discount: discountAmount,
+      paymentMethod: isComplimentary ? "OTHER" : paymentMethod,
+      amountPaid: isComplimentary ? 0 : total,
+      paymentStatus: "PAID",
+      status: "COMPLETED",
+      orderType: "DINE_IN",
+      isComplimentary,
+      source: "WALK_IN",
+      notes,
+      items: cart.map((item) => ({
+        productId: item.productId,
+        productName: item.name,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        costPrice: item.costPrice,
+        instructions: item.instructions,
+      })),
+    };
+
+    const finish = (orderNumber: string) => {
+      setCart([]);
+      setRemoved(null);
+      setCupName("");
+      setCupError("");
+      setCustomerPhone("");
+      setDiscount(0);
+      setAdjustReason("");
+      setCashReceived(0);
+      setIsComplimentary(false);
+      setDrinksToday((v) => v + totalUnits);
+    };
+
+    const saveOffline = async () => {
+      try {
+        const store = await import("@/lib/offline/store");
+        const snapshot = await store.getCachedStaffSnapshot();
+        const pending = await store.getAllOutboxOrders();
+        const lastMatch = /^#(\d+)$/.exec(snapshot?.lastOrderNumber ?? "");
+        const nextNum = Math.max(1, (lastMatch ? Number(lastMatch[1]) : 0) + pending.filter((o) => !o.synced).length + 1);
+        const orderNumber = `#${nextNum}`;
+        const createdAt = new Date().toISOString();
+        const saved = await store.queueOrder({
+          localId: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : "ord-" + Date.now(),
+          orderNumber,
+          createdAt,
+          payload,
+        });
+        const cupKey = normalizeCupName(name);
+        if (cupKey) {
+          setCupHistory((prev) => ({ ...prev, [cupKey]: { count: (prev[cupKey]?.count ?? 0) + 1, lastDate: createdAt, lastOrderNumber: orderNumber, lastOrderId: saved.localId } }));
+        }
+        const phoneKey = customerPhone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+        if (phoneKey.length >= 7) {
+          setPhoneHistory((prev) => ({ ...prev, [phoneKey]: { name, count: (prev[phoneKey]?.count ?? 0) + 1, lastDate: createdAt, lastOrderNumber: orderNumber, lastOrderId: saved.localId } }));
+        }
+        const printed = printOrder({
+          orderNumber,
+          dateTime: new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" }),
+          cashier: staffName,
+          cupName: name,
+          cart,
+          subtotal,
+          discountAmount,
+          cardFee,
+          total,
+          paymentMethod,
+          change,
+          isComplimentary,
+        });
+        if (!printed) toast.error("Print window blocked — allow popups, or print from Recent orders.");
+        toast.success(`Saved offline as ${orderNumber}. Will sync automatically when internet returns.`);
+        finish(orderNumber);
+        window.dispatchEvent(new Event("ith:sync-request"));
+      } catch (e: any) {
+        toast.error("Could not save this order on this device: " + (e?.message || "storage error"));
+      }
+    };
+
+    if (!online || !navigator.onLine) {
+      await saveOffline();
+      setSubmitting(false);
+      submitLock.current = false;
+      return;
+    }
+
+    let res: any;
+    try {
+      res = await createOrderAction(null, form);
+    } catch {
+      await saveOffline();
+      setSubmitting(false);
+      submitLock.current = false;
+      return;
+    }
     setSubmitting(false);
     submitLock.current = false;
     if (res.ok) {
@@ -269,17 +413,11 @@ export function NewOrderClient({
       });
       if (!printed) toast.error("Print window blocked — allow popups, or open the order and click Receipt.");
       toast.success(isComplimentary ? "Complimentary order recorded" : "Sale saved. Ready to print.");
-      setCart([]);
-      setRemoved(null);
-      setCupName("");
-      setCupError("");
-      setDiscount(0);
-      setAdjustReason("");
-      setCashReceived(0);
-      setIsComplimentary(false);
+      finish(String(order.orderNumber ?? ""));
       router.push("/orders/" + order.id);
       router.refresh();
     } else {
+      // Server rejected for a business reason (not a network problem): do not silently queue.
       toast.error("Not saved. Check storage and retry. " + (res.error ?? ""));
     }
   };
@@ -290,7 +428,7 @@ export function NewOrderClient({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.034em] text-[#31211a]">New order</h1>
           <div className="flex items-center gap-2 text-xs text-[#70584c]">
-            <span>Drinks sold today <strong className="tabular-nums text-[#31211a]">{drinksSoldToday}</strong></span>
+            <span>Drinks sold today <strong className="tabular-nums text-[#31211a]">{drinksToday}</strong></span>
             {!online && (
               <span className="rounded-full border border-[#f0c2aa] bg-[#fde8e3] px-2.5 py-1 font-medium text-[#992f27]">This device · Offline</span>
             )}
@@ -314,7 +452,7 @@ export function NewOrderClient({
 
         <div className="mb-3 flex flex-wrap gap-1.5">
           <CategoryChip active={selectedCat === "all"} onClick={() => setSelectedCat("all")}>All</CategoryChip>
-          {categories.map((c) => (
+          {categoryList.map((c) => (
             <CategoryChip key={c.id} active={selectedCat === c.id} onClick={() => setSelectedCat(c.id)}>{c.name}</CategoryChip>
           ))}
         </div>
@@ -466,22 +604,22 @@ export function NewOrderClient({
                 />
               </div>
             </div>
-            {eventAssignment.activeLabel && (
+            {assignment.activeLabel && (
               <div className="rounded-[8px] border border-[#e6cfc0] bg-[#fff3e8] px-3 py-2 text-xs text-[#7a2f1e]">
-                Automatically assigned to <span className="font-semibold">{eventAssignment.activeLabel}</span> for today.
+                Automatically assigned to <span className="font-semibold">{assignment.activeLabel}</span> for today.
               </div>
             )}
-            {eventAssignment.closedLabel && (
+            {assignment.closedLabel && (
               <div className="rounded-[8px] border border-[#e6cfc0] bg-[#fbf5ee] px-3 py-2 text-xs text-[#70584c]">
-                {eventAssignment.closedLabel} is closed today. New orders are recorded as regular orders.
+                {assignment.closedLabel} is closed today. New orders are recorded as regular orders.
               </div>
             )}
             {cupError && <p className="-mt-2 text-[11px] text-[#992f27]">{cupError}</p>}
             {(() => {
               const phoneKey = customerPhone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
-              const byPhone = phoneKey.length >= 7 ? phoneHistory[phoneKey] : null;
+              const byPhone = phoneKey.length >= 7 ? phoneHistoryState[phoneKey] : null;
               const key = normalizeCupName(cupName);
-              const byName = !byPhone && key && key.length >= 2 ? cupHistory[key] : null;
+              const byName = !byPhone && key && key.length >= 2 ? cupHistoryState[key] : null;
               const match = byPhone || byName;
               if (!match) return null;
               const last = new Date(match.lastDate).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -490,7 +628,7 @@ export function NewOrderClient({
                   <span className="font-semibold">Repeat customer{byPhone ? " (phone match)" : ""}</span>
                   <span>? {match.count} {match.count === 1 ? "order" : "orders"}</span>
                   <span>? last {last}</span>
-                  <Link href={`/orders/${match.lastOrderId}`} className="font-semibold underline hover:text-[#123e26]">
+                  <Link href={match.lastOrderId.startsWith("ord-") ? "/orders" : `/orders/${match.lastOrderId}`} className="font-semibold underline hover:text-[#123e26]">
                     #{match.lastOrderNumber}
                   </Link>
                 </div>
@@ -512,7 +650,7 @@ export function NewOrderClient({
                 </button>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
-                {discountOptions.map((pct) => (
+                {discountOptionsState.map((pct) => (
                   <button
                     key={pct}
                     type="button"
@@ -586,7 +724,7 @@ export function NewOrderClient({
             <div className="space-y-1 border-t border-[#ead8cb] pt-2 text-xs text-[#70584c]">
               <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span></div>
               {discountAmount > 0 && !isComplimentary && <div className="flex justify-between text-[#992f27]"><span>Discount{discountMode === "percent" ? ` (${discount}%)` : ""}</span><span className="tabular-nums">-{formatCurrency(discountAmount)}</span></div>}
-              {cardFee > 0 && <div className="flex justify-between text-[#a83f21]"><span>Card fee (2.5%)</span><span className="tabular-nums">{formatCurrency(cardFee)}</span></div>}
+              {cardFee > 0 && <div className="flex justify-between text-[#a83f21]"><span>Card fee ({cardFeePct}%)</span><span className="tabular-nums">{formatCurrency(cardFee)}</span></div>}
             </div>
 
             <div className="flex items-center justify-between text-[15px] font-bold text-[#31211a]">

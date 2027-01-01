@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Search } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -24,6 +24,31 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<{ item: MenuItem; soldOut: boolean } | null>(null);
 
+  useEffect(() => {
+    if (navigator.onLine) return;
+    let active = true;
+    (async () => {
+      try {
+        const store = await import("@/lib/offline/store");
+        const snap = await store.getCachedStaffSnapshot();
+        if (!active || !snap) return;
+        const catById = new Map(snap.categories.map((c) => [c.id, c.name]));
+        setItems(snap.products
+          .filter((p) => p.status !== "DISCONTINUED")
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            category: (p.categoryId ? catById.get(p.categoryId) : "") || "Drinks",
+            sellingPrice: p.sellingPrice,
+            largePrice: p.largePrice,
+            imageUrl: p.imageUrl,
+            status: p.status,
+          })));
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, []);
+
   const filtered = items.filter(
     (i) => (cat === "All" || i.category === cat) && i.name.toLowerCase().includes(query.toLowerCase())
   );
@@ -36,10 +61,37 @@ export function MenuStaffClient({ initialItems, categories }: { initialItems: Me
     if (!confirmation) return;
     const { item, soldOut } = confirmation;
     setBusy(item.id);
-    const res = await toggleProductSoldOutAction(item.id, soldOut);
+    const nextStatus = soldOut ? "INACTIVE" : "ACTIVE";
+    if (!navigator.onLine) {
+      try {
+        const store = await import("@/lib/offline/store");
+        await store.queueProductStatus({ productId: item.id, status: nextStatus as "ACTIVE" | "INACTIVE" });
+        setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status: nextStatus } : x)));
+        toast.success(`${item.name} saved offline — will sync when internet returns`);
+        setConfirmation(null);
+        window.dispatchEvent(new Event("ith:sync-request"));
+      } catch (e: any) {
+        toast.error(e?.message || "Could not save this change offline");
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
+    let res: any;
+    try {
+      res = await toggleProductSoldOutAction(item.id, soldOut);
+    } catch {
+      const store = await import("@/lib/offline/store");
+      await store.queueProductStatus({ productId: item.id, status: nextStatus as "ACTIVE" | "INACTIVE" });
+      setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status: nextStatus } : x)));
+      toast.success(`${item.name} saved offline — will sync when internet returns`);
+      setConfirmation(null);
+      setBusy(null);
+      return;
+    }
     setBusy(null);
     if (res.ok) {
-      setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status: soldOut ? "INACTIVE" : "ACTIVE" } : x)));
+      setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status: nextStatus } : x)));
       toast.success(soldOut ? item.name + " marked sold out" : item.name + " restored");
       setConfirmation(null);
     } else {

@@ -1,5 +1,6 @@
 ﻿export type OutboxOrder = {
   localId: string;
+  kind?: "order";
   orderNumber: string;
   createdAt: string;
   payload: {
@@ -9,6 +10,7 @@
     cupName?: string | null;
     staffUserId?: string | null;
     staffName?: string | null;
+    eventDayId?: string | null;
     discount: number;
     paymentMethod: string;
     amountPaid: number;
@@ -21,7 +23,82 @@
   };
   synced: boolean;
   syncedAt?: string;
+  syncedOrderId?: string;
+  syncedOrderNumber?: string;
   error?: string;
+};
+
+export type OutboxExpense = {
+  localId: string;
+  kind: "expense";
+  createdAt: string;
+  payload: {
+    eventDayId: string;
+    category: string;
+    description: string;
+    amount: number;
+    paymentMethod: string;
+  };
+  synced: boolean;
+  syncedAt?: string;
+  error?: string;
+};
+
+export type OutboxProductStatus = {
+  localId: string;
+  kind: "product_status";
+  createdAt: string;
+  payload: { productId: string; status: "ACTIVE" | "INACTIVE" };
+  synced: boolean;
+  syncedAt?: string;
+  error?: string;
+};
+
+export type OutboxRecord = OutboxOrder | OutboxExpense | OutboxProductStatus;
+
+export type StaffSnapshot = {
+  products: {
+    id: string;
+    name: string;
+    sellingPrice: number;
+    largePrice: number | null;
+    costPrice: number;
+    currentStock: number;
+    categoryId: string | null;
+    imageUrl: string | null;
+    status: string;
+  }[];
+  categories: { id: string; name: string }[];
+  customers: { id: string; name: string; phone: string | null }[];
+  staff: { id: string; name: string; role: string }[];
+  settings: {
+    discountOptions: number[];
+    paymentMethods: string[];
+    expenseCategories: string[];
+    cardFeePercent: number;
+  };
+  cupHistory: Record<string, { count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }>;
+  phoneHistory: Record<string, { name: string; count: number; lastDate: string; lastOrderNumber: string; lastOrderId: string }>;
+  recentOrders: {
+    id: string;
+    orderNumber: string;
+    customer: string;
+    itemCount: number;
+    items: string;
+    total: number;
+    paymentStatus: string;
+    status: string;
+    orderDate: string;
+    paymentMethod: string | null;
+    orderType: string;
+    isComplimentary: boolean;
+    repeat?: boolean;
+  }[];
+  drinksSoldToday: number;
+  lastOrderNumber: string;
+  eventDays: { id: string; eventName: string; name: string; date: string }[];
+  eventAssignment: { activeLabel: string | null; closedLabel: string | null; dayId: string | null };
+  pulledAt: string;
 };
 
 const DB_NAME = "ith-offline";
@@ -75,36 +152,107 @@ async function getAll(store: string): Promise<any[]> {
   db.close();
   return res;
 }
-async function del(store: string, key: string) {
-  const db = await openDb();
-  const tx = db.transaction(store, "readwrite");
-  tx.objectStore(store).delete(key);
-  await txDone(tx);
-  db.close();
+
+function makeLocalId(prefix: string) {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return `${prefix}-${crypto.randomUUID()}`;
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export async function queueOrder(order: OutboxOrder) {
-  await put("outbox", order);
+export async function queueOrder(order: Omit<OutboxOrder, "localId" | "kind" | "synced"> & { localId?: string }) {
+  const record: OutboxOrder = {
+    ...order,
+    localId: order.localId || makeLocalId("ord"),
+    kind: "order",
+    synced: false,
+  };
+  await put("outbox", record);
+  return record;
+}
+export async function getAllOutboxOrders(): Promise<OutboxOrder[]> {
+  const all = (await getAll("outbox")) as OutboxRecord[];
+  return all.filter((o): o is OutboxOrder => ((o as any).kind ?? "order") === "order").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 export async function getPendingOrders(): Promise<OutboxOrder[]> {
-  const all = (await getAll("outbox")) as OutboxOrder[];
-  return all.filter((o) => !o.synced).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const all = (await getAll("outbox")) as OutboxRecord[];
+  return all
+    .filter((o): o is OutboxOrder => !o.synced && ((o as any).kind ?? "order") === "order")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-export async function markOrderSynced(localId: string) {
+export async function markOrderSynced(localId: string, synced?: { orderId?: string; orderNumber?: string }) {
   const all = (await getAll("outbox")) as OutboxOrder[];
   const o = all.find((x) => x.localId === localId);
-  if (o) { o.synced = true; o.syncedAt = new Date().toISOString(); o.error = undefined; await put("outbox", o); }
+  if (o) {
+    o.synced = true;
+    o.syncedAt = new Date().toISOString();
+    o.error = undefined;
+    if (synced?.orderId) o.syncedOrderId = synced.orderId;
+    if (synced?.orderNumber) o.syncedOrderNumber = synced.orderNumber;
+    await put("outbox", o);
+  }
 }
 export async function markOrderError(localId: string, error: string) {
   const all = (await getAll("outbox")) as OutboxOrder[];
   const o = all.find((x) => x.localId === localId);
   if (o) { o.error = error; await put("outbox", o); }
 }
+
+export async function queueExpense(payload: OutboxExpense["payload"]) {
+  const record: OutboxExpense = {
+    localId: makeLocalId("exp"),
+    kind: "expense",
+    createdAt: new Date().toISOString(),
+    payload,
+    synced: false,
+  };
+  await put("outbox", record);
+  return record;
+}
+export async function getPendingExpenses(): Promise<OutboxExpense[]> {
+  const all = (await getAll("outbox")) as OutboxRecord[];
+  return all.filter((o): o is OutboxExpense => !o.synced && o.kind === "expense").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+export async function markExpenseSynced(localId: string) {
+  const all = (await getAll("outbox")) as OutboxExpense[];
+  const o = all.find((x) => x.localId === localId);
+  if (o) { o.synced = true; o.syncedAt = new Date().toISOString(); o.error = undefined; await put("outbox", o); }
+}
+export async function markExpenseError(localId: string, error: string) {
+  const all = (await getAll("outbox")) as OutboxExpense[];
+  const o = all.find((x) => x.localId === localId);
+  if (o) { o.error = error; await put("outbox", o); }
+}
+
+export async function queueProductStatus(payload: OutboxProductStatus["payload"]) {
+  const record: OutboxProductStatus = {
+    localId: makeLocalId("prd"),
+    kind: "product_status",
+    createdAt: new Date().toISOString(),
+    payload,
+    synced: false,
+  };
+  await put("outbox", record);
+  return record;
+}
+export async function getPendingProductStatuses(): Promise<OutboxProductStatus[]> {
+  const all = (await getAll("outbox")) as OutboxRecord[];
+  return all.filter((o): o is OutboxProductStatus => !o.synced && o.kind === "product_status").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+export async function markProductStatusSynced(localId: string) {
+  const all = (await getAll("outbox")) as OutboxProductStatus[];
+  const o = all.find((x) => x.localId === localId);
+  if (o) { o.synced = true; o.syncedAt = new Date().toISOString(); o.error = undefined; await put("outbox", o); }
+}
+export async function markProductStatusError(localId: string, error: string) {
+  const all = (await getAll("outbox")) as OutboxProductStatus[];
+  const o = all.find((x) => x.localId === localId);
+  if (o) { o.error = error; await put("outbox", o); }
+}
+
 export async function getSyncSnapshot() {
-  const pending = await getPendingOrders();
+  const all = (await getAll("outbox")) as OutboxRecord[];
   const meta = (await getAll("meta")) as any[];
   const last = meta.find((m) => m.key === "lastSync");
-  return { pending: pending.length, lastSync: (last?.value as string) || null };
+  return { pending: all.filter((o) => !o.synced).length, lastSync: (last?.value as string) || null };
 }
 export async function setLastSync(v: string) {
   await put("meta", { key: "lastSync", value: v });
@@ -116,4 +264,18 @@ export async function getCachedCatalog<T>(key: string): Promise<T | null> {
   const all = (await getAll("catalog")) as any[];
   const row = all.find((r) => r.key === key);
   return (row?.data as T) ?? null;
+}
+export async function cacheStaffSnapshot(data: StaffSnapshot) {
+  await cacheCatalog("staff-snapshot", data);
+  await cacheCatalog("pos-catalog", {
+    products: data.products.map(({ costPrice: _c, ...rest }) => rest),
+    categories: data.categories,
+    customers: data.customers,
+    staff: data.staff,
+    phoneHistory: data.phoneHistory,
+    pulledAt: data.pulledAt,
+  });
+}
+export async function getCachedStaffSnapshot(): Promise<StaffSnapshot | null> {
+  return getCachedCatalog<StaffSnapshot>("staff-snapshot");
 }

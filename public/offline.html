@@ -3,182 +3,33 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Iced Tea House - Offline POS</title>
+<title>Iced Tea House</title>
 <link rel="manifest" href="/manifest.webmanifest"/>
 <meta name="theme-color" content="#a83f21"/>
 <style>
-  :root{--clay:#a83f21;--clay2:#772b18;--paper:#faf5ed;--panel:#fffbf7;--line:#e6cfc0;--ink:#31211a;--muted:#70584c;--peach:#f0c2aa;--soft:#fbe7d8;--focus:#82361f}
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);font-weight:400}
-  .top{position:sticky;top:0;z-index:10;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-  .brand{display:flex;gap:10px;align-items:center}.logo{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--clay);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:-.05em}
-  .brand h1{margin:0;font-size:16px}.brand p{margin:2px 0 0;font-size:11px;color:var(--muted)}
-  .pill{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b}
-  .pill.on{border-color:#b9d8b4;background:#e5f3df;color:#205d3a}
-  .wrap{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 360px;gap:16px}
-  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  .pad{padding:14px}.muted{color:var(--muted);font-size:12px}
-  .search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
-  .cats{display:flex;gap:8px;overflow:auto;padding:10px 0 2px}
-  .disc{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;color:var(--ink)}
-.disc.active{background:var(--peach);border-color:var(--focus);font-weight:700}
-.cat{border:1px solid #b28c79;background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer;white-space:nowrap}
-  .cat.active{background:var(--peach);color:var(--ink);border-color:var(--focus);box-shadow:inset 0 0 0 1.5px var(--focus)}
-  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
-  @media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .p{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
-  .p:hover{border-color:var(--clay)}.p:disabled{opacity:.5;cursor:not-allowed}
-  .p .name{font-size:13px;font-weight:600;min-height:32px;line-height:1.25;margin-top:8px}
-  .p .price{font-size:14px;font-weight:700;margin-top:4px}.p .stock{font-size:11px;color:var(--muted);margin-top:2px}
-  .p .sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto}
-  .p .sizes button{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 4px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer}
-  .p .sizes button span{font-size:11px;font-weight:500;color:var(--muted)}
-  .p .sizes button:disabled{opacity:.5;cursor:not-allowed}
-  .ico{width:38px;height:38px;border-radius:10px;background:var(--soft);color:var(--clay);display:flex;align-items:center;justify-content:center}
-  .cart h2{margin:0;font-size:15px}.cart .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0dfd1}
-  .cart .row:last-child{border-bottom:0}.qty{display:flex;gap:6px;align-items:center}.qbtn{width:28px;height:28px;border:1px solid #b28c79;background:#fff;border-radius:8px;cursor:pointer}
-  .total{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
-  .total .line{display:flex;justify-content:space-between;margin:4px 0}.grand{font-weight:800;font-size:16px}
-  .btn{width:100%;padding:11px 12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px}
-  .btn.primary{background:var(--clay);color:#fff;font-weight:700}.btn.primary:hover{background:#90361d}
-  .btn.ghost{background:var(--panel);border:1px solid #b28c79;color:var(--ink)}
-  .btn:disabled{opacity:.6;cursor:not-allowed}
-  .stack{display:grid;gap:8px;margin-top:10px}
-  select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:#fff}
-  label{display:block;font-size:12px;color:#475569;margin-bottom:4px}
-  .status{margin-top:10px;padding:10px;border-radius:10px;font-size:13px;display:none}
-  .status.ok{display:block;background:#e5f3df;color:#205d3a;border:1px solid #b9d8b4}
-  .status.err{display:block;background:#fde8e3;color:#992f27;border:1px solid var(--peach)}
-  .small{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
-  .banner{margin:0 16px;padding:10px 14px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:13px}
-  .toprow{display:flex;justify-content:space-between;gap:8px;align-items:center}
-  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-  .modal.show{display:flex}.modal .box{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:85vh;overflow:auto;border:1px solid var(--line)}
-  .modal .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
-  .modal .bd{padding:14px}.xbtn{border:0;background:none;font-size:20px;cursor:pointer;color:#70584c}
-  .rtable{width:100%;border-collapse:collapse;font-size:12px}.rtable th,.rtable td{padding:6px 0;border-bottom:1px solid #f0dfd1;text-align:left}
-  .rtable td.r,.rtable th.r{text-align:right}.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink)}
-  .tag.pend{background:#ffe2ad;color:#704000}.tag.done{background:#e5f3df;color:#205d3a}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#faf5ed;color:#31211a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:24px}
+  .box{max-width:420px;text-align:center;background:#fffbf7;border:1px solid #e6cfc0;border-radius:14px;padding:28px}
+  .logo{font-size:32px;font-weight:800;color:#ba5535;letter-spacing:-.055em}
+  p{color:#70584c;font-size:14px;line-height:1.5}
+  a,button{display:inline-block;margin-top:8px;padding:10px 16px;border-radius:9px;border:0;background:#a83f21;color:#fff;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="brand">
-      <div class="logo">iced.</div>
-      <div><h1>Iced Tea House</h1><p>Offline POS (event mode)</p></div>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <span id="net" class="pill">Offline</span>
-      <span id="pending" class="muted"></span>
-      <a href="/orders/new" style="font-size:12px;color:#a83f21;text-decoration:none;font-weight:600">Full app</a>
-    </div>
-  </div>
-  <div style="max-width:1200px;margin:12px auto 0;padding:0 16px"><div class="banner">Offline counter. Open once while online to cache the menu and active staff. Orders save on this device, print locally, and auto-sync when the connection returns. No transaction ID required.</div></div>
-  <div class="wrap">
-    <div class="card pad">
-      <div class="toprow">
-        <div>
-          <div style="font-weight:700">New Order</div>
-          <div class="muted" id="catalogInfo">Loading catalog...</div>
-        </div>
-        <button class="btn ghost" style="width:auto;padding:8px 12px" id="reloadCatalog">Refresh catalog</button>
-      </div>
-      <div style="margin-top:10px"><input id="q" class="search" placeholder="Search products..."/></div>
-      <div class="cats" id="cats"></div>
-      <div class="grid" id="grid"></div>
-    </div>
-    <div class="card pad cart">
-      <div class="toprow"><h2>Order (<span id="count">0</span>)</h2><button id="clear" style="border:0;background:none;color:#70584c;cursor:pointer;font-size:12px">Clear</button></div>
-      <div id="cartItems" style="margin-top:10px;max-height:38vh;overflow:auto"><div class="muted" style="padding:18px 0;text-align:center">Tap products to add</div></div>
-      <div class="stack">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Name for cup</label><input id="cupName" class="search" placeholder="Customer or cup name" /></div><div><label>Phone (optional)</label><input id="customerPhone" class="search" placeholder="03xx xxxxxxx" /></div></div>
-        <div id="repeatHint" style="display:none;margin-top:-4px;font-size:12px;color:#205d3a;background:#e5f3df;border:1px solid #c6ddc0;border-radius:8px;padding:8px 10px"></div>
-        <div><label>Staff (order taken by)</label><select id="staff"><option value="">Logged-in user (default)</option></select></div>
-        <div><label>Discount</label><div style="display:flex;gap:6px;align-items:center"><button type="button" class="disc" data-disc="5">5%</button><button type="button" class="disc" data-disc="10">10%</button><button type="button" class="disc" data-disc="15">15%</button><button type="button" class="disc" data-disc="20">20%</button><button type="button" class="disc" data-disc="0">None</button></div></div>
-        <div><label>Payment</label><select id="payment"><option value="CASH">Cash</option><option value="CARD">Card (+2.5%)</option><option value="BANK_TRANSFER">Bank Transfer</option><option value="OTHER">Other</option></select></div>
-        <div><label>Order Type</label><select id="orderType"><option value="DINE_IN">Dine-in</option><option value="TAKEAWAY">Takeaway</option><option value="DELIVERY">Delivery</option></select></div>
-      </div>
-      <div class="total" id="totals"></div>
-      <div class="stack">
-        <button class="btn ghost" id="savePending">Save pending</button>
-        <button class="btn primary" id="complete">Save &amp; Print</button>
-      </div>
-      <div id="status" class="status"></div>
-      <div id="lastOrderActions" style="display:none;margin-top:10px" class="stack">
-        <button class="btn ghost" id="printLast">Print last receipt</button>
-        <button class="btn ghost" id="previewLast">Preview last order</button>
-      </div>
-      <div class="small">Orders save on this device and auto-sync when internet returns.</div>
-      <div style="margin-top:14px;border-top:1px solid #e6cfc0;padding-top:10px">
-        <div class="toprow"><div style="font-weight:700;font-size:13px">Active / Pending orders</div><span class="muted" id="activeCount"></span></div>
-        <div id="activeOrders" class="muted" style="margin-top:8px;max-height:220px;overflow:auto">No active orders.</div>
-      </div>
-      <div style="margin-top:14px;border-top:1px solid #e6cfc0;padding-top:10px">
-        <div class="toprow"><div style="font-weight:700;font-size:13px">Recent local orders</div><button id="clearLocal" style="border:0;background:none;color:#70584c;cursor:pointer;font-size:12px">Clear synced</button></div>
-        <div id="recent" class="muted" style="margin-top:8px;max-height:220px;overflow:auto">No local orders yet.</div>
-      </div>
-    </div>
-  </div>
-  <div id="previewModal" class="modal" onclick="if(event.target===this)closePreview()">
-    <div class="box">
-      <div class="hd"><div style="font-weight:700" id="pvTitle">Order preview</div><button class="xbtn" onclick="closePreview()">&times;</button></div>
-      <div class="bd" id="pvBody"></div>
-    </div>
+  <div class="box">
+    <div class="logo">iced.</div>
+    <h1>Iced Tea House</h1>
+    <p id="msg">Loading your counter...</p>
+    <a href="/orders/new" id="open" style="display:none">Open counter</a>
   </div>
 <script>
-const DB_NAME='ith-offline', DB_VER=1;
-function openDb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,DB_VER);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('outbox')){const s=db.createObjectStore('outbox',{keyPath:'localId'});s.createIndex('by_synced','synced');s.createIndex('by_createdAt','createdAt');} if(!db.objectStoreNames.contains('catalog')) db.createObjectStore('catalog',{keyPath:'key'}); if(!db.objectStoreNames.contains('meta')) db.createObjectStore('meta',{keyPath:'key'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-function txDone(tx){return new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
-async function put(store,val){const db=await openDb();const tx=db.transaction(store,'readwrite');tx.objectStore(store).put(val);await txDone(tx);db.close();}
-async function getAll(store){const db=await openDb();const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).getAll();const out=await new Promise((res,rej)=>{req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error);});db.close();return out;}
-async function getCatalog(){const all=await getAll('catalog');const row=all.find(r=>r.key==='pos-catalog');return row?row.data:null;}
-async function setCatalog(data){await put('catalog',{key:'pos-catalog',data,savedAt:new Date().toISOString()});}
-async function getPending(){return (await getAll('outbox')).filter(o=>!o.synced).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));}
-async function queueOrder(o){await put('outbox',o);}
-async function markSynced(id){const all=await getAll('outbox');const o=all.find(x=>x.localId===id); if(o){o.synced=true;o.syncedAt=new Date().toISOString();o.error=undefined;await put('outbox',o);}}
-async function markErr(id,err){const all=await getAll('outbox');const o=all.find(x=>x.localId===id); if(o){o.error=err;await put('outbox',o);}}
-async function setLastSync(v){await put('meta',{key:'lastSync',value:v});}
-
-let products=[], categories=[], customers=[], staff=[], cart=[], activeCat='all', lastOrder=null, discPct=0, phoneHistory={};
-const $=id=>document.getElementById(id);
-function money(n){return 'Rs '+Number(n||0).toLocaleString('en-PK',{maximumFractionDigits:2});}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));}
-function renderCats(){ const el=$('cats'); el.innerHTML=''; const mk=(id,label)=>{const b=document.createElement('button'); b.className='cat'+(activeCat===id?' active':''); b.textContent=label; b.onclick=()=>{activeCat=id; renderCats(); renderGrid();}; return b;}; el.appendChild(mk('all','All')); categories.forEach(c=>el.appendChild(mk(c.id,c.name))); }
-function renderGrid(){ const q=$('q').value.toLowerCase().trim(); const list=products.filter(p=> (activeCat==='all'||p.categoryId===activeCat) && p.name.toLowerCase().includes(q)); const el=$('grid'); el.innerHTML=''; if(!list.length){el.innerHTML='<div class="muted" style="grid-column:1/-1;padding:30px;text-align:center">No products found. Connect internet once and press Refresh catalog.</div>'; return;} list.forEach(p=>{ const wrap=document.createElement('div'); wrap.className='p'; const sizes=[{label:'Regular',price:p.sellingPrice}]; if(p.largePrice!=null) sizes.push({label:'Large',price:p.largePrice}); wrap.innerHTML='<div class="ico">iced.</div><div class="name">'+esc(p.name)+'</div><div class="sizes">'+sizes.map((x,i)=>'<button type="button" data-size="'+i+'" '+(p.currentStock<=0?'disabled':'')+'><span>'+x.label+'</span>'+money(x.price)+'</button>').join('')+'</div>'; wrap.querySelectorAll('button[data-size]').forEach(btn=>{btn.onclick=()=>add(p,sizes[Number(btn.dataset.size)]);}); el.appendChild(wrap); }); }
-function renderCart(){ $('count').textContent=cart.reduce((s,i)=>s+i.quantity,0); const el=$('cartItems'); if(!cart.length){el.innerHTML='<div class="muted" style="padding:18px 0;text-align:center">Tap products to add</div>'; renderTotals(); return;} el.innerHTML=cart.map(i=>'<div class="row"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(i.name)+'</div><div class="muted">'+money(i.unitPrice)+'</div></div><div class="qty"><button class="qbtn" data-act="dec" data-id="'+esc(i.key)+'">-</button><div style="width:18px;text-align:center;font-weight:700;font-size:13px">'+i.quantity+'</div><button class="qbtn" data-act="inc" data-id="'+esc(i.key)+'">+</button></div><div style="width:72px;text-align:right;font-weight:700;font-size:13px">'+money(i.quantity*i.unitPrice)+'</div></div>').join(''); el.querySelectorAll('[data-act]').forEach(btn=>btn.onclick=()=>chg(btn.getAttribute('data-id'), btn.getAttribute('data-act')==='inc'?1:-1)); renderTotals(); }
-function renderTotals(){ const subtotal=cart.reduce((s,i)=>s+i.quantity*i.unitPrice,0); const pm=$('payment').value; const cardFee=pm==='CARD'?Math.round(subtotal*0.025*100)/100:0; const disc=Math.round(subtotal*discPct/100*100)/100; const total=Math.max(0,subtotal+cardFee-disc); $('totals').innerHTML='<div class="line"><span>Subtotal</span><span>'+money(subtotal)+'</span></div>'+(disc?'<div class="line" style="color:#992f27"><span>Discount ('+discPct+'%)</span><span>-'+money(disc)+'</span></div>':'')+(cardFee?'<div class="line" style="color:#a83f21"><span>Card fee (2.5%)</span><span>'+money(cardFee)+'</span></div>':'')+'<div class="line grand"><span>Total</span><span>'+money(total)+'</span></div>'; }
-function add(p,size){const label=size&&size.label==='Large'?'Large':'Regular';const price=size?size.price:p.sellingPrice;const key=p.id+'::'+label;const ex=cart.find(i=>i.key===key); if(ex){ if(p.currentStock>0 && ex.quantity>=p.currentStock) return; ex.quantity++; } else {cart.push({key,productId:p.id,name:label==='Large'?p.name+' (Large)':p.name,size:label,quantity:1,unitPrice:price,costPrice:p.costPrice,instructions:''});} renderCart();}
-function chg(id,d){cart=cart.map(i=>i.key===id?{...i,quantity:i.quantity+d}:i).filter(i=>i.quantity>0); renderCart();}
-function setStatus(msg,ok){const el=$('status'); el.className='status '+(ok?'ok':'err'); el.textContent=msg;}
-function orderTotal(o){const items=(o.payload&&o.payload.items)||[]; const subtotal=items.reduce((s,i)=>s+i.quantity*i.unitPrice,0); const cardFee=o.payload.paymentMethod==='CARD'?Math.round(subtotal*0.025*100)/100:0; return subtotal+cardFee-Number(o.payload.discount||0);}
-function closePreview(){$('previewModal').className='modal';}
-function previewOrder(o){ if(!o) return; const items=(o.payload&&o.payload.items)||[]; const subtotal=items.reduce((s,i)=>s+i.quantity*i.unitPrice,0); const cardFee=o.payload.paymentMethod==='CARD'?Math.round(subtotal*0.025*100)/100:0; const disc=Number(o.payload.discount||0); const total=subtotal+cardFee-disc; const dt=new Date(o.createdAt||Date.now()); const rows=items.map(i=>`<tr><td>${esc(i.productName||i.name||'')}</td><td class="r">${i.quantity}</td><td class="r">${money(i.unitPrice)}</td><td class="r">${money(i.quantity*i.unitPrice)}</td></tr>`).join(''); const status=(o.payload.status==='COMPLETED')?'<span class="tag done">Completed</span>':'<span class="tag pend">Active / Pending</span>'; const staffLine=o.payload.staffName?`<div style="font-size:12px;color:#70584c;margin-top:2px">Staff: ${esc(o.payload.staffName)}</div>`:''; $('pvTitle').textContent='Order '+(o.orderNumber||''); $('pvBody').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-size:12px;color:#70584c">${esc(dt.toLocaleString())}</div><div style="font-size:12px;color:#70584c;margin-top:2px">Type: ${esc((o.payload.orderType||'').replace('_',' '))} ? ${esc(o.payload.paymentMethod||'')}</div>${staffLine}</div>${status}</div><table class="rtable" style="margin-top:10px"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:10px;font-size:13px"><div style="display:flex;justify-content:space-between;margin:4px 0"><span>Subtotal</span><span>${money(subtotal)}</span></div>${cardFee?`<div style="display:flex;justify-content:space-between;margin:4px 0;color:#a83f21"><span>Card fee (2.5%)</span><span>${money(cardFee)}</span></div>`:''}${disc?`<div style="display:flex;justify-content:space-between;margin:4px 0"><span>Discount</span><span>-${money(disc)}</span></div>`:''}<div style="display:flex;justify-content:space-between;margin:6px 0;font-weight:800;font-size:16px;border-top:1px solid #e6cfc0;padding-top:8px"><span>Total</span><span>${money(total)}</span></div></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" onclick="printReceiptById('${esc(o.localId)}')">Print</button>${o.payload.status!=='COMPLETED'?`<button class="btn primary" onclick="completeLocalOrder('${esc(o.localId)}')">Complete order</button>`:''}</div>`; $('previewModal').className='modal show'; }
-async function printReceiptById(id){const all=await getAll('outbox'); const o=all.find(x=>x.localId===id); if(o) printReceipt(o);}
-function printReceipt(o){ if(!o) return; const items=(o.payload&&o.payload.items)||[]; const subtotal=items.reduce((s,i)=>s+i.quantity*i.unitPrice,0); const cardFee=o.payload.paymentMethod==='CARD'?Math.round(subtotal*0.025*100)/100:0; const disc=Number(o.payload.discount||0); const total=subtotal+cardFee-disc; const dt=new Date(o.createdAt||Date.now()); const w=window.open('','_blank','width=380,height=700'); if(!w){alert('Allow popups to print receipt'); return;} const rows=items.map(i=>`<tr><td>${esc(i.productName||i.name||'')}</td><td style="text-align:center">${i.quantity}</td><td style="text-align:right">${money(i.unitPrice)}</td><td style="text-align:right">${money(i.quantity*i.unitPrice)}</td></tr>`).join(''); const staffP = o.payload.staffName ? `<p>Staff: ${esc(o.payload.staffName)}</p>` : ''; const cupLine = o.payload.cupName ? `<p>Cup: ${esc(o.payload.cupName)}</p>` : ''; w.document.write(`<!doctype html><html><head><meta charset='utf-8'><title>Receipt ${esc(o.orderNumber||'')}</title><style>body{font-family:Arial,sans-serif;padding:16px;color:#31211a}h2{margin:0 0 4px;text-align:center}p{margin:2px 0;font-size:12px;text-align:center}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}th,td{padding:4px 0;border-bottom:1px dashed #ddd}th{text-align:left}.tot{margin-top:10px;font-size:13px}.tot div{display:flex;justify-content:space-between;margin:3px 0}.g{font-weight:700;font-size:15px;border-top:1px solid #31211a;padding-top:6px}.foot{margin-top:14px;text-align:center;font-size:11px}@media print{body{padding:0}}</style></head><body><h2>Iced Tea House</h2><p>Order: ${esc(o.orderNumber||'')}</p><p>${esc(dt.toLocaleString())}</p>${cupLine}${staffP}<p>Type: ${esc((o.payload.orderType||'').replace('_',' '))} ? ${esc(o.payload.paymentMethod||'')} ? ${esc(o.payload.status||'')}</p><table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amt</th></tr></thead><tbody>${rows}</tbody></table><div class="tot"><div><span>Subtotal</span><span>${money(subtotal)}</span></div>${cardFee?`<div><span>Card fee (2.5%)</span><span>${money(cardFee)}</span></div>`:''}${disc?`<div><span>Discount</span><span>-${money(disc)}</span></div>`:''}<div class="g"><span>Total</span><span>${money(total)}</span></div></div><div class="foot">Thank you!</div><div style="page-break-before:always"></div><h2>iced. TEA HOUSE - KITCHEN</h2><p>Order: ${esc(o.orderNumber||'')}</p><p>${esc(dt.toLocaleString())}</p>${cupLine}<table><thead><tr><th>Item</th><th style="text-align:center">Qty</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.productName||i.name||'')}${i.instructions?' ('+esc(i.instructions)+')':''}</td><td style="text-align:center">${i.quantity}</td></tr>`).join('')}</tbody></table><script>window.onload=()=>{window.print();};<\\/script></body></html>`); w.document.close(); }
-async function completeLocalOrder(id){ const all=await getAll('outbox'); const o=all.find(x=>x.localId===id); if(!o) return; const t=orderTotal(o); o.payload.status='COMPLETED'; o.payload.paymentStatus='PAID'; o.payload.amountPaid=t; o.synced=false; o.syncedAt=undefined; o.error=undefined; await put('outbox',o); setStatus('Order marked completed (will sync): '+o.orderNumber,true); closePreview(); lastOrder=o; $('lastOrderActions').style.display='grid'; await refreshPending(); await renderRecent(); await renderActive(); syncNow(); }
-async function renderRecent(){ const allFull=(await getAll('outbox')).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)); if(!lastOrder && allFull.length){ lastOrder = allFull[0]; $('lastOrderActions').style.display='grid'; } const all=allFull.slice(0,12); const el=$('recent'); if(!all.length){el.textContent='No local orders yet.'; return;} el.innerHTML=all.map(o=>{const t=orderTotal(o); const st=o.synced?'<span style="color:#205d3a">synced</span>':'<span style="color:#a83f21">pending sync</span>'; const os=o.payload.status==='COMPLETED'?'<span style="color:#205d3a">completed</span>':'<span style="color:#704000">active</span>'; const err=o.error?'<div style="color:#992f27;font-size:11px">'+esc(o.error)+'</div>':''; return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f0dfd1"><div style="min-width:0"><div style="font-size:12px;font-weight:600;color:#31211a">'+esc(o.orderNumber)+'</div><div style="font-size:11px;color:#70584c">'+new Date(o.createdAt).toLocaleString()+' ? '+os+' ? '+st+'</div>'+err+'</div><div style="text-align:right"><div style="font-size:12px;font-weight:700;color:#31211a">'+money(t)+'</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button data-preview="'+esc(o.localId)+'" style="border:1px solid #e6cfc0;background:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Preview</button><button data-print="'+esc(o.localId)+'" style="border:1px solid #e6cfc0;background:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Print</button></div></div></div>';}).join(''); el.querySelectorAll('[data-print]').forEach(b=>b.onclick=async()=>{const all=await getAll('outbox'); const o=all.find(x=>x.localId===b.getAttribute('data-print')); if(o) printReceipt(o);}); el.querySelectorAll('[data-preview]').forEach(b=>b.onclick=async()=>{const all=await getAll('outbox'); const o=all.find(x=>x.localId===b.getAttribute('data-preview')); if(o) previewOrder(o);}); }
-async function renderActive(){ const all=(await getAll('outbox')).filter(o=>o.payload && o.payload.status!=='COMPLETED').sort((a,b)=>b.createdAt.localeCompare(a.createdAt)); $('activeCount').textContent = all.length ? (all.length+' active') : ''; const el=$('activeOrders'); if(!all.length){el.textContent='No active orders.'; return;} el.innerHTML=all.map(o=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f0dfd1"><div style="min-width:0"><div style="font-size:12px;font-weight:600;color:#31211a">'+esc(o.orderNumber)+'</div><div style="font-size:11px;color:#70584c">'+new Date(o.createdAt).toLocaleString()+' ? '+(o.synced?'saved':'pending sync')+'</div></div><div style="text-align:right"><div style="font-size:12px;font-weight:700;color:#31211a">'+money(orderTotal(o))+'</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button data-preview="'+esc(o.localId)+'" style="border:1px solid #e6cfc0;background:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Preview</button><button data-complete="'+esc(o.localId)+'" style="border:1px solid #bbf7d0;background:#f0fdf4;color:#205d3a;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Complete</button></div></div></div>').join(''); el.querySelectorAll('[data-preview]').forEach(b=>b.onclick=async()=>{const all2=await getAll('outbox'); const o=all2.find(x=>x.localId===b.getAttribute('data-preview')); if(o) previewOrder(o);}); el.querySelectorAll('[data-complete]').forEach(b=>b.onclick=()=>completeLocalOrder(b.getAttribute('data-complete'))); }
-async function clearSyncedLocal(){ const all=await getAll('outbox'); const keep=all.filter(o=>!o.synced); const db=await openDb(); const tx=db.transaction('outbox','readwrite'); const st=tx.objectStore('outbox'); await new Promise((res,rej)=>{const r=st.clear(); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);}); for(const o of keep) st.put(o); await txDone(tx); db.close(); await renderRecent(); await refreshPending(); }
-function calc(){const subtotal=cart.reduce((s,i)=>s+i.quantity*i.unitPrice,0); const cardFee=$('payment').value==='CARD'?Math.round(subtotal*0.025*100)/100:0; const disc=Math.round(subtotal*discPct/100*100)/100; return {subtotal,cardFee,disc,total:Math.max(0,subtotal+cardFee-disc)};}
-async function submitOrder(complete){ if(!cart.length){setStatus('Add at least one item.',false); return;} const t=calc(); const staffId=$('staff')?$('staff').value:''; const staffName=(staffId && (staff.find(u=>u.id===staffId)||{}).name) || ''; const cupName=($('cupName')&&$('cupName').value||'').trim(); const customerId=($('customer')&&$('customer').value)||null; const customerPhone=(($('customerPhone')&&$('customerPhone').value)||'').trim(); const payload={customerId,customerName:cupName||null,customerPhone:customerPhone||null,cupName:cupName||null,staffUserId:staffId||null,staffName:staffName||null,discount:t.disc,paymentMethod:$('payment').value,amountPaid:complete?t.total:0,paymentStatus:complete?'PAID':'UNPAID',status:complete?'COMPLETED':'PENDING',orderType:$('orderType').value,isComplimentary:false,source:'WALK_IN',items:cart.map(i=>({productId:i.productId,productName:i.name,quantity:i.quantity,unitPrice:i.unitPrice,costPrice:i.costPrice||0,instructions:i.instructions||''}))}; const localId=(crypto&&crypto.randomUUID)?crypto.randomUUID():('local-'+Date.now()+'-'+Math.random().toString(16).slice(2)); const orderNumber='OFF-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.floor(1000+Math.random()*9000); const order={localId,orderNumber,createdAt:new Date().toISOString(),payload,synced:false}; $('complete').disabled=true; $('savePending').disabled=true; try{ if(navigator.onLine){ const res=await fetch('/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'order',localId,orderNumber,createdAt:order.createdAt,payload})}); const data=await res.json().catch(()=>({})); if(res.ok && data.ok){ const syncedOrder={...order,synced:true,syncedAt:new Date().toISOString()}; await queueOrder(syncedOrder); lastOrder=syncedOrder; setStatus((complete?'Sale saved & synced: ':'Order saved & synced: ')+(data.orderNumber||orderNumber),true); if(complete) printReceipt({...syncedOrder,orderNumber:data.orderNumber||orderNumber}); $('lastOrderActions').style.display='grid'; cart=[]; if($('cupName')) $('cupName').value=''; if($('customerPhone')) $('customerPhone').value=''; const _rh=$('repeatHint'); if(_rh){_rh.style.display='none';_rh.textContent='';} renderCart(); await refreshPending(); await renderRecent(); await renderActive(); $('complete').disabled=false; $('savePending').disabled=false; return; } } await queueOrder(order); lastOrder=order; setStatus((complete?'Sale saved offline (will print & sync): ':'Active order saved offline (will sync): ')+orderNumber,true); if(complete) printReceipt(order); $('lastOrderActions').style.display='grid'; cart=[]; if($('cupName')) $('cupName').value=''; if($('customerPhone')) $('customerPhone').value=''; const _rh2=$('repeatHint'); if(_rh2){_rh2.style.display='none';_rh2.textContent='';} renderCart(); await refreshPending(); await renderRecent(); await renderActive(); syncNow(); }catch(e){ try{ await queueOrder(order); lastOrder=order; setStatus('Saved offline (will sync): '+orderNumber,true); $('lastOrderActions').style.display='grid'; cart=[]; renderCart(); await refreshPending(); await renderRecent(); await renderActive(); } catch(err){ setStatus('Failed to save order: '+(err&&err.message?err.message:err),false); } } finally { $('complete').disabled=false; $('savePending').disabled=false; } }
-let syncing=false; async function syncNow(){ if(syncing || !navigator.onLine) return; syncing=true; try{ const pending=await getPending(); for(const o of pending){ try{ const res=await fetch('/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'order',localId:o.localId,orderNumber:o.orderNumber,createdAt:o.createdAt,payload:o.payload})}); const data=await res.json().catch(()=>({})); if(!res.ok || !data.ok) throw new Error((data&&data.error)||('HTTP '+res.status)); await markSynced(o.localId); }catch(e){ await markErr(o.localId, (e&&e.message)||'sync failed'); } } await setLastSync(new Date().toISOString()); } finally { syncing=false; await refreshPending(); } }
-async function refreshPending(){ const p=await getPending(); $('pending').textContent = p.length ? (p.length+' pending sync') : ''; }
-async function loadCatalog(){ try{ const cached=await getCatalog(); if(cached){ applyCatalog(cached); } }catch{} if(navigator.onLine){ await fetchCatalog(); } renderCats(); renderGrid(); renderStaff(); }
-function applyCatalog(data){ products=data.products||products; categories=data.categories||categories; customers=data.customers||customers; staff=data.staff||staff; phoneHistory=data.phoneHistory||phoneHistory||{}; $('catalogInfo').textContent = products.length + ' products loaded' + (data.pulledAt? ' - updated '+new Date(data.pulledAt).toLocaleTimeString():' (cached)'); }
-async function fetchCatalog(){ try{ const res=await fetch('/api/sync/pull',{cache:'no-store'}); const j=await res.json(); if(j.ok && j.data){ applyCatalog(j.data); await setCatalog(j.data); renderCats(); renderGrid(); renderCustomers(); renderStaff(); } }catch(e){} }
-function renderCustomers(){ const sel=$('customer'); const v=sel.value; sel.innerHTML='<option value="">Walk-in customer</option>'+customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join(''); sel.value=v; }
-function renderStaff(){ const sel=$('staff'); if(!sel) return; const v=sel.value || localStorage.getItem('ith-offline-staff') || ''; sel.innerHTML='<option value="">Logged-in user (default)</option>'+staff.map(u=>'<option value="'+esc(u.id)+'">'+esc(u.name)+(u.role?(' ('+esc(u.role)+')'):'')+'</option>').join(''); if(v && staff.some(u=>u.id===v)) sel.value=v; sel.onchange=()=>{ try{ localStorage.setItem('ith-offline-staff', sel.value||''); }catch{} }; }
-function updateNet(){ const on=navigator.onLine; const el=$('net'); el.textContent=on?'Online':'Offline'; el.className='pill'+(on?' on':''); if(on) syncNow(); }
-window.addEventListener('online',updateNet); window.addEventListener('offline',updateNet);
-$('q').addEventListener('input',renderGrid); document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>{discPct=Number(b.getAttribute('data-disc')||0); document.querySelectorAll('.disc').forEach(x=>x.classList.toggle('active',x===b)); renderTotals();}); $('payment').addEventListener('change',renderTotals); $('clear').onclick=()=>{cart=[];renderCart();}; function updateRepeatHint(){ const phone=(($('customerPhone')&&$('customerPhone').value)||'').replace(/[^\d+]/g,'').replace(/(?!^)\+/g,''); const box=$('repeatHint'); if(!box) return; const m=phone.length>=7 ? phoneHistory[phone] : null; if(!m){ box.style.display='none'; box.textContent=''; return; } const last=m.lastDate ? new Date(m.lastDate).toLocaleDateString() : ''; box.style.display='block'; box.textContent='Repeat customer (phone match): '+m.count+' order'+(m.count===1?'':'s')+(last?' ? last '+last:'')+(m.lastOrderNumber?' ? #'+m.lastOrderNumber:''); }
-if($('customerPhone')) $('customerPhone').addEventListener('input',updateRepeatHint);
-$('complete').onclick=()=>submitOrder(true); $('savePending').onclick=()=>submitOrder(false); $('reloadCatalog').onclick=()=>{fetchCatalog().then(()=>setStatus('Catalog refreshed.',true)).catch(()=>setStatus('Could not refresh catalog (offline).',false));};
-$('printLast').onclick=()=>{ if(lastOrder) printReceipt(lastOrder); else setStatus('No recent order to print yet.',false); };
-$('previewLast').onclick=()=>{ if(lastOrder) previewOrder(lastOrder); else setStatus('No recent order to preview yet.',false); };
-$('clearLocal').onclick=()=>clearSyncedLocal();
-updateNet(); loadCatalog(); refreshPending(); renderRecent(); renderActive(); setInterval(async()=>{await syncNow(); await renderRecent(); await renderActive();}, 20000);
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+(async function(){
+  try {
+    const res = await fetch('/orders/new', { cache: 'no-store' });
+    if (res.ok) { window.location.replace('/orders/new'); return; }
+  } catch(e) {}
+  document.getElementById('msg').textContent = 'Connect to the internet once to load the staff counter. After that the same app works online and offline, and syncs automatically.';
+  document.getElementById('open').style.display = 'inline-block';
+})();
 </script>
 </body>
 </html>

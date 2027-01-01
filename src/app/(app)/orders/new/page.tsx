@@ -94,9 +94,11 @@ export default async function NewOrderPage() {
       eventAssignment={{
         activeLabel: eventAssignment.dayId ? `${eventAssignment.eventName} · ${eventAssignment.dayName}` : null,
         closedLabel: eventAssignment.closedDay ? `${eventAssignment.closedDay.eventName} · ${eventAssignment.closedDay.dayName}` : null,
+        dayId: eventAssignment.dayId,
       }}
       discountOptions={settings.discountOptions}
       paymentMethods={settings.paymentMethods}
+      cardFeePercent={settings.cardFeePercent}
     />
   );
 }
